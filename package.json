@@ -52,7 +52,7 @@
     "@bifravst/bdd-markdown": "9.0.5",
     "@bifravst/ci": "3.0.3",
     "@bifravst/cloudformation-helpers": "10.0.3",
-    "@bifravst/eslint-config-typescript": "9.0.3",
+    "@bifravst/eslint-config-typescript": "9.0.4",
     "@bifravst/http-api-mock": "3.0.106",
     "@bifravst/prettier-config": "2.0.7",
     "@bifravst/random-words": "9.0.0",
