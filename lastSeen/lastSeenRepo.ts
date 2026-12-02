@@ -1,9 +1,17 @@
 import {
 	BatchGetItemCommand,
 	GetItemCommand,
+	type AttributeValue,
+	type BatchGetItemCommandOutput,
 	type DynamoDBClient,
 } from '@aws-sdk/client-dynamodb'
 import { unmarshall } from '@aws-sdk/util-dynamodb'
+import { chunk } from 'lodash-es'
+
+/**
+ * BatchGetItem supports at most 100 keys per request.
+ */
+const MAX_BATCH_SIZE = 100
 
 export const lastSeenRepo = (
 	db: DynamoDBClient,
@@ -54,30 +62,39 @@ export const lastSeenRepo = (
 			return 'lastSeen' in res ? res.lastSeen : null
 		},
 		getLastSeenBatch: async (deviceIds) => {
-			const res = await db.send(
-				new BatchGetItemCommand({
-					RequestItems: {
-						[TableName]: {
-							Keys: deviceIds.map((deviceId) => ({
-								deviceId: {
-									S: deviceId,
+			const items: Array<Record<string, AttributeValue>> = []
+			for (const ids of chunk(deviceIds, MAX_BATCH_SIZE)) {
+				let Keys: Array<Record<string, AttributeValue>> | undefined = ids.map(
+					(deviceId) => ({
+						deviceId: { S: deviceId },
+						source: { S: 'deviceMessage' },
+					}),
+				)
+				// Retry keys which DynamoDB did not process, e.g. because of throttling
+				for (
+					let attempt = 0;
+					(Keys?.length ?? 0) > 0 && attempt < 5;
+					attempt++
+				) {
+					const res: BatchGetItemCommandOutput = await db.send(
+						new BatchGetItemCommand({
+							RequestItems: {
+								[TableName]: {
+									Keys,
+									ProjectionExpression: '#deviceId, #lastSeen',
+									ExpressionAttributeNames: {
+										'#deviceId': 'deviceId',
+										'#lastSeen': 'lastSeen',
+									},
 								},
-								source: {
-									S: 'deviceMessage',
-								},
-							})),
-							ProjectionExpression: '#deviceId, #lastSeen',
-							ExpressionAttributeNames: {
-								'#deviceId': 'deviceId',
-								'#lastSeen': 'lastSeen',
 							},
-						},
-					},
-				}),
-			)
-			const results = (res.Responses?.[TableName] ?? []).map((Item) =>
-				unmarshall(Item),
-			)
+						}),
+					)
+					items.push(...(res.Responses?.[TableName] ?? []))
+					Keys = res.UnprocessedKeys?.[TableName]?.Keys
+				}
+			}
+			const results = items.map((Item) => unmarshall(Item))
 			return deviceIds.reduce((result, id) => {
 				const lastSeen = results.find(
 					({ deviceId }) => deviceId === id,
