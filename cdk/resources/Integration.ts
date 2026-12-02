@@ -2,7 +2,7 @@ import { settingsPath } from '@bifravst/aws-ssm-settings-helpers'
 import {
 	NRFCLOUD_ACCOUNT_SCOPE,
 	nrfCloudAccount,
-	type Settings as nRFCloudSettings,
+	type AccountDeviceSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import {
 	Duration,
@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs'
 import { type CAFiles } from '../../bridge/caLocation.ts'
 import type { CertificateFiles } from '../../bridge/mqttBridgeCertificateLocation.ts'
 import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import type { DeviceConnectionSettings } from '../../settings/nrfCloud.ts'
 import { ScopeContexts } from '../../settings/scope.ts'
 
 export class Integration extends Construct {
@@ -136,7 +137,12 @@ export class Integration extends Construct {
 		const mqttBridgeTask = new ECS.FargateTaskDefinition(this, 'mqttBridge')
 
 		const nrfCloudSetting = (
-			property: keyof nRFCloudSettings,
+			property:
+				| keyof AccountDeviceSettings
+				| keyof Pick<
+						DeviceConnectionSettings,
+						'mqttEndpoint' | 'mqttTopicPrefix'
+				  >,
 			account: string,
 		) =>
 			StringParameter.fromStringParameterName(
@@ -151,7 +157,7 @@ export class Integration extends Construct {
 			)
 
 		const nrfCloudSettingSecret = (
-			property: keyof nRFCloudSettings,
+			property: keyof AccountDeviceSettings,
 			account: string,
 		) => ECS.Secret.fromSsmParameter(nrfCloudSetting(property, account))
 

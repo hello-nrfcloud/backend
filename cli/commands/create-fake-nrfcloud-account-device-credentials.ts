@@ -21,8 +21,8 @@ import { settingsPath } from '@bifravst/aws-ssm-settings-helpers'
 import {
 	NRFCLOUD_ACCOUNT_SCOPE,
 	nrfCloudAccount,
-	putSettings,
-	type Settings,
+	putAccountDeviceSettings,
+	type AccountDeviceSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
 import { chunk } from 'lodash-es'
@@ -31,6 +31,7 @@ import { getIoTEndpoint } from '../../aws/getIoTEndpoint.ts'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
 import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { isString } from '../../util/isString.ts'
+import { putMQTTSettings } from '../../settings/nrfCloud.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const createFakeNrfCloudAccountDeviceCredentials = ({
@@ -170,18 +171,22 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 			throw new Error(`Failed to create certificate!`)
 		}
 
-		const settings: Partial<Settings> = {
+		const accountDeviceSettings: AccountDeviceSettings = {
 			accountDeviceClientCert: credentials.certificatePem,
 			accountDevicePrivateKey: pk,
 			accountDeviceClientId: `account-${tenantId}`,
-			mqttEndpoint: await getIoTEndpoint({ iot }),
-			mqttTopicPrefix: `prod/${tenantId}/`,
 		}
-		await putSettings({
+		await putAccountDeviceSettings({
 			ssm,
 			stackName: STACK_NAME,
 			account: NRF_CLOUD_ACCOUNT,
-		})(settings)
+		})(accountDeviceSettings)
+
+		const settings = {
+			mqttEndpoint: await getIoTEndpoint({ iot }),
+			mqttTopicPrefix: `prod/${tenantId}/`,
+		}
+		await putMQTTSettings({ ssm, stackName: STACK_NAME })(settings)
 
 		console.debug(chalk.white(`nRF Cloud settings:`))
 		Object.entries(settings).forEach(([k, v]) => {
