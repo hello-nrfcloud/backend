@@ -83,8 +83,7 @@ const fromCoAPEntry = (
 	const topic = `data/m/d/${deviceId}/${subTopic}`
 	if (subTopic === 'd2c/raw') return { topic, payload: toRawPayload(body)! }
 	const decoded = Buffer.from(body, 'base64')
-	// JSON bodies start with `{`, everything else is CBOR, which is not supported.
-	if (decoded[0] !== 0x7b) return undefined
+	// Parse any valid JSON payload; non-JSON bodies are ignored below.
 	try {
 		return { topic, payload: JSON.stringify(JSON.parse(decoded.toString())) }
 	} catch {
