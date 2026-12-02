@@ -84,6 +84,37 @@ void describe('toIoTMessages()', () => {
 		}
 	})
 
+	// Captured from a real delivery: a CoAP device that sent SenML/CBOR to
+	// `POST /msg/d2c/raw` is delivered in the topic form, not as a CoAP exchange.
+	void it('should convert a raw message sent via CoAP (as delivered)', () =>
+		assert.deepEqual(
+			toIoTMessages({
+				type: 'device.messages',
+				timestamp: '2026-12-02T10:41:38.552Z',
+				messages: [
+					{
+						teamId,
+						deviceId: 'map-6ba03279-2d08-4a3c-bb05-1a88889465af',
+						messageId: '800c5fa9-d17c-425e-963d-a74185e7063e',
+						topic: `prod/${teamId}/m/d/map-6ba03279-2d08-4a3c-bb05-1a88889465af/d2c/raw`,
+						message: {
+							data: 'hKQhaDE0MjAxLzAvIvtCeiNlRP3AAABhMAL7QE+2ANG3F1miAGExAvtAJN/Lkjopx6IAYTMC+z/wAAAAAAAAogBhNgNlRml4ZWQ=',
+						},
+						receivedAt: '2026-12-02T10:41:38.043Z',
+					},
+				],
+			}).messages,
+			[
+				{
+					topic: `data/m/d/map-6ba03279-2d08-4a3c-bb05-1a88889465af/d2c/raw`,
+					payload: JSON.stringify({
+						data: 'hKQhaDE0MjAxLzAvIvtCeiNlRP3AAABhMAL7QE+2ANG3F1miAGExAvtAJN/Lkjopx6IAYTMC+z/wAAAAAAAAogBhNgNlRml4ZWQ=',
+					}),
+					messageId: '800c5fa9-d17c-425e-963d-a74185e7063e',
+				},
+			],
+		))
+
 	void it('should convert a raw message sent via CoAP', () =>
 		assert.deepEqual(
 			toIoTMessages({

@@ -75,7 +75,10 @@ Routing_):
 - **Advanced Settings**: set **Token** and **Secret** to the values configured
   above, and keep _Require valid SSL certificate_ enabled.
 
-The destination is verified automatically.
+nRF Cloud then sends a verification request containing a 6-digit PIN. The
+receiver logs it as `verificationToken` (_Received verification request_) in the
+log group of the `MessageRouting` receiver Lambda. Enter it in the nRF Cloud web
+app (_Verify_ → _Confirm_) within one hour.
 
 #### nRF Cloud Location Services Service Key
 

@@ -80,9 +80,15 @@ const h = async (
 
 	switch (envelope.type) {
 		case 'system.verification': {
-			// Echo the team ID header so the destination is verified automatically.
+			// nRF Cloud may send the team ID header, which is echoed to verify the
+			// destination automatically. Otherwise (observed in December 2026) the
+			// request contains a PIN, which has to be entered in the nRF Cloud
+			// web app, so it is logged.
 			const teamId = event.headers['x-nrfcloud-team-id']
-			log.info(`Received verification request`, { teamId })
+			const verificationToken = envelope.messages?.find(
+				(m) => typeof m.verificationToken === 'string',
+			)?.verificationToken
+			log.info(`Received verification request`, { teamId, verificationToken })
 			return respond(
 				200,
 				teamId !== undefined
