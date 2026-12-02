@@ -35,7 +35,7 @@ import type {
 } from 'aws-lambda'
 import { loggingFetch } from '../../util/loggingFetch.ts'
 import { withDevice, type WithDevice } from '../middleware/withDevice.ts'
-import { getAllNRFCloudAPIConfigs } from '../nrfcloud/getAllNRFCloudAPIConfigs.ts'
+import { getNRFCloudAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { stackName, version, DevicesTableName } = fromEnv({
 	stackName: 'STACK_NAME',
@@ -46,7 +46,7 @@ const { stackName, version, DevicesTableName } = fromEnv({
 const db = new DynamoDBClient({})
 const ssm = new SSMClient({})
 
-const allNRFCloudAPIConfigs = getAllNRFCloudAPIConfigs({ ssm, stackName })()
+const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 const { track } = metricsForComponent('deviceFOTA')
 const trackFetch = loggingFetch({ track, log: logger('deviceFOTA') })
@@ -56,28 +56,23 @@ const InputSchema = Type.Object({
 	fingerprint: Type.RegExp(fingerprintRegExp),
 })
 
-const bundlesPromise = new Map<
-	string,
-	Promise<
-		| {
-				error: Error | ValidationError
-		  }
-		| {
-				bundles: Array<Static<typeof nRFCloudFOTABundle>>
-		  }
-	>
->()
+let bundlesPromise:
+	| Promise<
+			| {
+					error: Error | ValidationError
+			  }
+			| {
+					bundles: Array<Static<typeof nRFCloudFOTABundle>>
+			  }
+	  >
+	| undefined = undefined
 
 const h = async (
 	event: APIGatewayProxyEventV2,
 	context: ValidInput<typeof InputSchema> & WithDevice,
 ): Promise<APIGatewayProxyResultV2> => {
-	const account = context.device.account
-	const { apiKey, apiEndpoint } = (await allNRFCloudAPIConfigs)[account] ?? {}
-	if (apiKey === undefined || apiEndpoint === undefined)
-		throw new Error(`nRF Cloud API key for ${stackName} is not configured.`)
-
-	if (!bundlesPromise.has(account)) {
+	if (bundlesPromise === undefined) {
+		const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
 		const list = getFOTABundles(
 			{
 				endpoint: apiEndpoint,
@@ -85,9 +80,9 @@ const h = async (
 			},
 			trackFetch,
 		)
-		bundlesPromise.set(account, list())
+		bundlesPromise = list()
 	}
-	const res = await bundlesPromise.get(account)!
+	const res = await bundlesPromise
 
 	if ('error' in res) {
 		throw new ProblemDetailError(

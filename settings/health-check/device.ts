@@ -2,9 +2,9 @@ import type { SSMClient } from '@aws-sdk/client-ssm'
 import { get, put } from '@bifravst/aws-ssm-settings-helpers'
 import {
 	NRFCLOUD_ACCOUNT_SCOPE,
-	groupByAccount,
 	nrfCloudAccount,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { NRF_CLOUD_ACCOUNT } from '../account.ts'
 
 export type Settings = {
 	healthCheckClientCert: string
@@ -17,16 +17,14 @@ export type Settings = {
 export const updateSettings = ({
 	ssm,
 	stackName,
-	account,
 }: {
 	ssm: SSMClient
 	stackName: string
-	account: string
 }): ((settings: Partial<Settings>) => Promise<void>) => {
 	const settingsWriter = put(ssm)({
 		stackName,
 		scope: NRFCLOUD_ACCOUNT_SCOPE,
-		context: nrfCloudAccount(account),
+		context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
 	})
 	return async (settings): Promise<void> => {
 		await Promise.all(
@@ -68,24 +66,25 @@ const validateSettings = (p: Record<string, string>): Settings => {
 	}
 }
 
-export const getAllAccountsSettings = async ({
+/**
+ * Returns the health check device settings, or undefined if they are not configured.
+ */
+export const getSettings = async ({
 	ssm,
 	stackName,
 }: {
 	ssm: SSMClient
 	stackName: string
-}): Promise<Record<string, Settings>> =>
-	Object.entries(
-		groupByAccount(
-			await get(ssm)({
-				stackName,
-				scope: NRFCLOUD_ACCOUNT_SCOPE,
-			})(),
-		),
-	).reduce(
-		(allSettings, [account, settings]) => ({
-			...allSettings,
-			[account]: validateSettings(settings),
-		}),
-		{},
-	)
+}): Promise<Settings | undefined> => {
+	const settings = await get(ssm)({
+		stackName,
+		scope: NRFCLOUD_ACCOUNT_SCOPE,
+		context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+	})()
+	try {
+		return validateSettings(settings)
+	} catch (error) {
+		console.warn(`[health-check]`, (error as Error).message)
+		return undefined
+	}
+}

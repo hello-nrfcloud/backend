@@ -25,7 +25,7 @@ export const handler = middy<
 			status: string // e.g. 'FAILED', 'TIMED_OUT', 'ABORTED'
 			startDate: number // e.g. 1551225014968
 			stopDate: number // e.g. 1551225017576
-			input: string // e.g. '{\"deviceId\":\"oob-350006665978100\",\"upgradePath\":{\">=0.0.0\":\"APP*1e29dfa3*v2.0.1\"},\"reportedVersion\":\"2.0.0\",\"account\":\"nordic\",\"job\":{\"pk\":\"oob-350006665978100#app\"}}'
+			input: string // e.g. '{\"deviceId\":\"oob-350006665978100\",\"upgradePath\":{\">=0.0.0\":\"APP*1e29dfa3*v2.0.1\"},\"reportedVersion\":\"2.0.0\",\"job\":{\"pk\":\"oob-350006665978100#app\"}}'
 			inputDetails: null | {
 				included: true
 			}

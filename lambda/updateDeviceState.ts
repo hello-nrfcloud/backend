@@ -34,7 +34,7 @@ import type {
 import { updateLwM2MShadow } from '../lwm2m/updateLwM2MShadow.ts'
 import { loggingFetch } from '../util/loggingFetch.ts'
 import { withDevice, type WithDevice } from './middleware/withDevice.ts'
-import { getAllNRFCloudAPIConfigs } from './nrfcloud/getAllNRFCloudAPIConfigs.ts'
+import { getNRFCloudAPIConfig } from './nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { stackName, version, DevicesTableName } = fromEnv({
 	stackName: 'STACK_NAME',
@@ -46,7 +46,7 @@ const db = new DynamoDBClient({})
 const iotData = new IoTDataPlaneClient({})
 const ssm = new SSMClient({})
 
-const allNRFCloudAPIConfigs = getAllNRFCloudAPIConfigs({ ssm, stackName })()
+const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 const { track } = metricsForComponent('updateDeviceState')
 
@@ -64,10 +64,7 @@ const h = async (
 	event: APIGatewayProxyEventV2,
 	context: WithDevice & ValidInput<typeof InputSchema> & Context,
 ): Promise<APIGatewayProxyResultV2> => {
-	const account = context.device.account
-	const { apiKey, apiEndpoint } = (await allNRFCloudAPIConfigs)[account] ?? {}
-	if (apiKey === undefined || apiEndpoint === undefined)
-		throw new Error(`nRF Cloud API key for ${stackName} is not configured.`)
+	const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
 
 	const nrfCloud = devices(
 		{

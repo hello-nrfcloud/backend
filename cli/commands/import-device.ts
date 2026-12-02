@@ -12,6 +12,7 @@ import { readFile } from 'node:fs/promises'
 import { getDeviceByFingerprint } from '../../devices/getDeviceByFingerprint.ts'
 import { isIMEI } from '../../devices/isIMEI.ts'
 import { registerDevice } from '../../devices/registerDevice.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const importDeviceCommand = ({
@@ -27,7 +28,7 @@ export const importDeviceCommand = ({
 	devicesTableFingerprintIndexName: string
 	stackName: string
 }): CommandDefinition => ({
-	command: 'import-device <account> <model> <hwVersion> <imei> <certPEMFile>',
+	command: 'import-device <model> <hwVersion> <imei> <certPEMFile>',
 	options: [
 		{
 			flags: '-f, --fingerprint <fingerprint>',
@@ -40,7 +41,6 @@ export const importDeviceCommand = ({
 		},
 	],
 	action: async (
-		account,
 		model,
 		hwVersion,
 		imei,
@@ -82,7 +82,7 @@ export const importDeviceCommand = ({
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const client = devicesApi({
@@ -133,7 +133,6 @@ export const importDeviceCommand = ({
 			id: deviceId,
 			model,
 			fingerprint,
-			account,
 			hwVersion,
 		})
 		if ('error' in res) {

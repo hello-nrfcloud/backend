@@ -8,7 +8,7 @@ import { logger } from '@hello.nrfcloud.com/lambda-helpers/logger'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import {
-	getAllAccountsSettings,
+	getSettings as getNRFCloudSettings,
 	type Settings as NrfCloudSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import {
@@ -23,7 +23,8 @@ import middy from '@middy/core'
 import assert from 'node:assert/strict'
 import { registerDevice } from '../devices/registerDevice.ts'
 import { encode } from '../feature-runner/steps/device/senmlCbor.ts'
-import { getAllAccountsSettings as getAllAccountsHealthCheckSettings } from '../settings/health-check/device.ts'
+import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
+import { getSettings as getHealthCheckSettings } from '../settings/health-check/device.ts'
 import {
 	ValidateResponse,
 	checkMessageFromWebsocket,
@@ -44,32 +45,31 @@ const lambda = new LambdaClient({})
 
 const { track, metrics } = metricsForComponent('healthCheckForCoAP')
 
-const allAccountsSettings = await getAllAccountsSettings({
+const nrfCloudSettings = await getNRFCloudSettings({
+	ssm,
+	stackName,
+	account: NRF_CLOUD_ACCOUNT,
+})()
+
+const healthCheckSettings = await getHealthCheckSettings({
 	ssm,
 	stackName,
 })
 
-const allAccountsHealthCheckSettings = await getAllAccountsHealthCheckSettings({
-	ssm,
-	stackName,
-})
-
-await Promise.all(
-	Object.entries(allAccountsHealthCheckSettings).map(
-		async ([account, settings]) => {
-			await registerDevice({
-				db,
-				devicesTableName: DevicesTableName,
-			})({
-				id: settings.healthCheckClientId,
-				model: settings.healthCheckModel,
-				fingerprint: settings.healthCheckFingerPrint,
-				account,
-				hwVersion: '0.0.0-development',
-			})
-		},
-	),
-)
+if (healthCheckSettings !== undefined) {
+	// Ignores the error if the device is already registered
+	await registerDevice({
+		db,
+		devicesTableName: DevicesTableName,
+	})({
+		id: healthCheckSettings.healthCheckClientId,
+		model: healthCheckSettings.healthCheckModel,
+		fingerprint: healthCheckSettings.healthCheckFingerPrint,
+		hwVersion: '0.0.0-development',
+	})
+} else {
+	log.warn(`No health check settings configured.`)
+}
 
 const publishDeviceMessageOnCoAP =
 	({
@@ -121,120 +121,98 @@ const publishDeviceMessageOnCoAP =
 		}
 	}
 
-const cacheAccountCertificates = new Map<string, string>()
-
 const h = async (): Promise<void> => {
-	const store = new Map<
-		string,
-		{ ts: number; temperature: number; coapTs: number | null }
-	>()
+	if (healthCheckSettings === undefined) return
+	let store:
+		{ ts: number; temperature: number; coapTs: number | null } | undefined =
+		undefined
 	track('checkMessageFromWebsocket', MetricUnit.Count, 1)
-	await Promise.all(
-		Object.entries(allAccountsHealthCheckSettings).map(
-			async ([account, healthCheckSettings]) => {
+	try {
+		const {
+			healthCheckFingerPrint: fingerprint,
+			healthCheckClientId: deviceId,
+			healthCheckPrivateKey,
+		} = healthCheckSettings
+
+		const privateKey = healthCheckPrivateKey
+
+		await checkMessageFromWebsocket({
+			endpoint: `${websocketUrl}?fingerprint=${fingerprint}`,
+			timeoutMS: 25000,
+			onConnect: async () => {
+				const data = {
+					ts: Date.now(),
+					temperature: Number((Math.random() * 20).toFixed(1)),
+				}
+				const maybeSenML = lwm2mToSenML(<Environment_14205>{
+					ObjectID: LwM2MObjectID.Environment_14205,
+					ObjectVersion: '1.0',
+					Resources: {
+						0: data.temperature,
+						99: Math.floor(data.ts / 1000),
+					},
+				})
+				if ('errors' in maybeSenML) throw new Error(`Failed to create SenML!`)
+
+				const coapTs = await publishDeviceMessageOnCoAP({
+					nrfCloudSettings,
+					deviceProperties: {
+						deviceId,
+						privateKey,
+					},
+				})(maybeSenML.senML)
+				store = { ...data, coapTs: coapTs?.getTime() ?? null }
+			},
+			validate: async (message) => {
 				try {
-					const {
-						healthCheckFingerPrint: fingerprint,
-						healthCheckClientId: deviceId,
-						healthCheckPrivateKey,
-					} = healthCheckSettings
+					const data = store
+					if (data === undefined) return ValidateResponse.skip
 
-					let privateKey: string
-					if (cacheAccountCertificates.has(account) === false) {
-						privateKey = healthCheckPrivateKey
-						cacheAccountCertificates.set(account, privateKey)
-					} else {
-						privateKey = cacheAccountCertificates.get(account) as string
-					}
-
-					await checkMessageFromWebsocket({
-						endpoint: `${websocketUrl}?fingerprint=${fingerprint}`,
-						timeoutMS: 25000,
-						onConnect: async () => {
-							const data = {
-								ts: Date.now(),
-								temperature: Number((Math.random() * 20).toFixed(1)),
-							}
-							const maybeSenML = lwm2mToSenML(<Environment_14205>{
+					const messageObj = JSON.parse(message)
+					log.debug(`ws incoming message`, { messageObj })
+					try {
+						const { ObjectID, Resources, '@context': context } = messageObj
+						assert.deepEqual(
+							{
+								'@context': context,
+								ObjectID,
+								Resources,
+							},
+							{
+								'@context':
+									'https://github.com/hello-nrfcloud/proto/lwm2m/object/update',
 								ObjectID: LwM2MObjectID.Environment_14205,
-								ObjectVersion: '1.0',
 								Resources: {
 									0: data.temperature,
 									99: Math.floor(data.ts / 1000),
 								},
-							})
-							if ('errors' in maybeSenML)
-								throw new Error(`Failed to create SenML!`)
+							},
+						)
+					} catch (err) {
+						console.debug(`Message not matched`, JSON.stringify(err))
+						return ValidateResponse.skip
+					}
 
-							const coapTs = await publishDeviceMessageOnCoAP({
-								nrfCloudSettings: allAccountsSettings[
-									account
-								] as NrfCloudSettings,
-								deviceProperties: {
-									deviceId,
-									privateKey,
-								},
-							})(maybeSenML.senML)
-							store.set(account, { ...data, coapTs: coapTs?.getTime() ?? null })
-						},
-						validate: async (message) => {
-							try {
-								const data = store.get(account)
-								if (data === undefined) return ValidateResponse.skip
-
-								const messageObj = JSON.parse(message)
-								log.debug(`ws incoming message`, { messageObj })
-								try {
-									const {
-										ObjectID,
-										Resources,
-										'@context': context,
-									} = messageObj
-									assert.deepEqual(
-										{
-											'@context': context,
-											ObjectID,
-											Resources,
-										},
-										{
-											'@context':
-												'https://github.com/hello-nrfcloud/proto/lwm2m/object/update',
-											ObjectID: LwM2MObjectID.Environment_14205,
-											Resources: {
-												0: data.temperature,
-												99: Math.floor(data.ts / 1000),
-											},
-										},
-									)
-								} catch (err) {
-									console.debug(`Message not matched`, JSON.stringify(err))
-									return ValidateResponse.skip
-								}
-
-								track(
-									`receivingMessageDuration`,
-									MetricUnit.Milliseconds,
-									Date.now() - (data.coapTs ?? data.ts),
-								)
-								return ValidateResponse.valid
-							} catch (error) {
-								log.error(`validate error`, { error, account })
-
-								return ValidateResponse.invalid
-							}
-						},
-					})
-					track(`success`, MetricUnit.Count, 1)
+					track(
+						`receivingMessageDuration`,
+						MetricUnit.Milliseconds,
+						Date.now() - (data.coapTs ?? data.ts),
+					)
+					return ValidateResponse.valid
 				} catch (error) {
-					log.error(`health check error`, {
-						error: (error as Error).message,
-						account,
-					})
-					track('fail', MetricUnit.Count, 1)
+					log.error(`validate error`, { error })
+
+					return ValidateResponse.invalid
 				}
 			},
-		),
-	)
+		})
+		track(`success`, MetricUnit.Count, 1)
+	} catch (error) {
+		log.error(`health check error`, {
+			error: (error as Error).message,
+		})
+		track('fail', MetricUnit.Count, 1)
+	}
 }
 
 export const handler = middy()

@@ -3,16 +3,13 @@ import {
 	regExpMatchedStep,
 	type StepRunner,
 } from '@bifravst/bdd-markdown'
-import type { getAllAccountsSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import type { Settings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { Type } from '@sinclair/typebox'
 import mqtt from 'mqtt'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { NRF_CLOUD_ACCOUNT } from '../../../settings/account.ts'
 
-const publishDeviceMessage = (
-	allAccountSettings: Awaited<ReturnType<typeof getAllAccountsSettings>>,
-) =>
+const publishDeviceMessage = (nRFCloudSettings: Settings) =>
 	regExpMatchedStep(
 		{
 			regExp:
@@ -24,11 +21,6 @@ const publishDeviceMessage = (
 		},
 		async ({ match: { id, topic }, log: { progress, error }, step }) => {
 			const message = JSON.parse(codeBlockOrThrow(step).code)
-
-			const nRFCloudSettings = allAccountSettings[NRF_CLOUD_ACCOUNT]
-			if (nRFCloudSettings === undefined) {
-				throw new Error(`No default nRF Cloud settings (${NRF_CLOUD_ACCOUNT})!`)
-			}
 
 			progress(`Device id ${id} publishes to topic ${topic}`)
 			await new Promise((resolve, reject) => {
@@ -67,9 +59,9 @@ const publishDeviceMessage = (
 	)
 
 export const steps = ({
-	allAccountSettings,
+	nRFCloudSettings,
 }: {
-	allAccountSettings: Awaited<ReturnType<typeof getAllAccountsSettings>>
+	nRFCloudSettings: Settings
 }): StepRunner<Record<string, string>>[] => [
-	publishDeviceMessage(allAccountSettings),
+	publishDeviceMessage(nRFCloudSettings),
 ]

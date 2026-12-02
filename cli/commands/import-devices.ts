@@ -10,6 +10,7 @@ import { compareLists } from '../../devices/import/compareLists.ts'
 import { readDeviceCertificates } from '../../devices/import/readDeviceCertificates.ts'
 import { readDevicesList } from '../../devices/import/readDevicesList.ts'
 import { registerDevice } from '../../devices/registerDevice.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const importDevicesCommand = ({
@@ -23,8 +24,7 @@ export const importDevicesCommand = ({
 	devicesTableName: string
 	stackName: string
 }): CommandDefinition => ({
-	command:
-		'import-devices <account> <model> <devicesListFile> <certificatesZipFile>',
+	command: 'import-devices <model> <devicesListFile> <certificatesZipFile>',
 	options: [
 		{
 			flags: '-w, --windows',
@@ -36,7 +36,6 @@ export const importDevicesCommand = ({
 		},
 	],
 	action: async (
-		account,
 		model,
 		devicesListFile,
 		certificatesZipFile,
@@ -135,7 +134,7 @@ export const importDevicesCommand = ({
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const client = devicesApi({
@@ -183,7 +182,6 @@ export const importDevicesCommand = ({
 				id: deviceId,
 				model,
 				fingerprint,
-				account,
 				hwVersion,
 			})
 			if ('error' in res) {

@@ -13,13 +13,11 @@ export const registerDevice =
 		id,
 		model,
 		fingerprint,
-		account,
 		hwVersion,
 	}: {
 		id: string
 		model: string
 		fingerprint: string
-		account: string
 		hwVersion: string
 	}): Promise<{ success: true } | { error: Error }> => {
 		try {
@@ -30,7 +28,6 @@ export const registerDevice =
 						deviceId: id,
 						fingerprint,
 						model,
-						account,
 						hwVersion,
 					}),
 					ConditionExpression:

@@ -107,7 +107,6 @@ const h = async (
 		const { '@context': ctx, ...jobDetails } = job
 		void ctx
 		const { pk } = await c({
-			account: context.device.account,
 			target,
 			...jobDetails,
 		})
@@ -120,7 +119,6 @@ const h = async (
 					deviceId: context.device.id,
 					upgradePath,
 					reportedVersion,
-					account: context.device.account,
 					job: {
 						pk,
 					},

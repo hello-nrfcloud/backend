@@ -149,7 +149,7 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Show nRF Cloud Account
-        run: ./cli.sh show-nrfcloud-account nordic
+        run: ./cli.sh show-nrfcloud-account
 
       - run: npx cdk diff
 

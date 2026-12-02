@@ -14,7 +14,6 @@ import middy from '@middy/core'
 import { Type } from '@sinclair/typebox'
 import type { Context, PolicyDocument } from 'aws-lambda'
 import { getDeviceByFingerprint } from '../devices/getDeviceByFingerprint.ts'
-import { UNSUPPORTED_MODEL } from '../devices/registerUnsupportedDevice.ts'
 import type { WebsocketConnectionContext } from './ws/AuthorizedEvent.ts'
 
 const { DevicesTableName, DevicesIndexName } = fromEnv({
@@ -79,25 +78,13 @@ export const handler = middy<
 			return deny
 		}
 
-		const { model, id: deviceId, account, hideDataBefore } = maybeDevice.device
+		const { model, id: deviceId, hideDataBefore } = maybeDevice.device
 
 		if (model === undefined || deviceId === undefined) {
 			log.error(`Required information is missing`, {
 				fingerprint,
 				model,
 				deviceId,
-				account,
-			})
-			track('authorizer:badInfo', MetricUnit.Count, 1)
-			return deny
-		}
-
-		if (model !== UNSUPPORTED_MODEL && account === undefined) {
-			log.error(`Account is missing`, {
-				fingerprint,
-				model,
-				deviceId,
-				account,
 			})
 			track('authorizer:badInfo', MetricUnit.Count, 1)
 			return deny
@@ -152,7 +139,6 @@ export const handler = middy<
 			context: {
 				model,
 				deviceId,
-				account,
 				hideDataBefore:
 					hideDataBefore !== undefined
 						? hideDataBefore.toISOString()

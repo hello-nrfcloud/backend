@@ -62,7 +62,6 @@ export class BackendStack extends Stack {
 			iotEndpoint,
 			mqttBridgeCertificate,
 			caCertificate,
-			nRFCloudAccounts,
 			mqttBridgeContainerTag,
 			repository,
 			gitHubOICDProviderArn,
@@ -77,7 +76,6 @@ export class BackendStack extends Stack {
 			iotEndpoint: string
 			mqttBridgeCertificate: CertificateFiles
 			caCertificate: CAFiles
-			nRFCloudAccounts: Array<string>
 			mqttBridgeContainerTag: string
 			gitHubOICDProviderArn: string
 			repository: {
@@ -200,7 +198,6 @@ export class BackendStack extends Stack {
 				),
 				mqttBridgeContainerTag,
 			),
-			nRFCloudAccounts,
 		})
 
 		const healthCheckMqtt = new HealthCheckMqtt(this, {

@@ -11,10 +11,10 @@ import {
 	FetchError,
 	getFOTAJob,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAllAccountsSettings as getAllNRFCloudAccountSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import middy from '@middy/core'
 import type { SQSEvent } from 'aws-lambda'
 import { loggingFetch } from '../../util/loggingFetch.ts'
+import { getNRFCloudAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
 import type { NrfCloudFOTAJob } from './NrfCloudFOTAJob.ts'
 
 const { stackName, jobStatusTableName } = fromEnv({
@@ -26,21 +26,16 @@ const { track, metrics } = metricsForComponent('updateFOTAJob')
 
 const ssm = new SSMClient({})
 
-const allNRFCloudAccountSettings = await getAllNRFCloudAccountSettings({
+const { apiEndpoint, apiKey } = await getNRFCloudAPIConfig({
 	ssm,
 	stackName,
-})
+})()
 
-const jobFetcher = new Map<string, ReturnType<typeof getFOTAJob>>()
 const log = logger('updateFOTAJob')
-for (const [account, { apiEndpoint, apiKey }] of Object.entries(
-	allNRFCloudAccountSettings,
-)) {
-	jobFetcher.set(
-		account,
-		getFOTAJob({ endpoint: apiEndpoint, apiKey }, loggingFetch({ track, log })),
-	)
-}
+const fetcher = getFOTAJob(
+	{ endpoint: apiEndpoint, apiKey },
+	loggingFetch({ track, log }),
+)
 
 const db = new DynamoDBClient({})
 
@@ -51,19 +46,12 @@ export const handler = middy<SQSEvent, void>()
 		for (const record of event.Records) {
 			const {
 				jobId,
-				account,
 				lastUpdatedAt: currentLastUpdatedAt,
 				createdAt,
 			} = JSON.parse(record.body) as NrfCloudFOTAJob
 
-			if (jobId === undefined || account === undefined) {
+			if (jobId === undefined) {
 				log.error('Missing required attributes')
-				track('error', MetricUnit.Count, 1)
-				continue
-			}
-			const fetcher = jobFetcher.get(account)
-			if (fetcher === undefined) {
-				log.error(`No fetcher defined for ${account}!`)
 				track('error', MetricUnit.Count, 1)
 				continue
 			}

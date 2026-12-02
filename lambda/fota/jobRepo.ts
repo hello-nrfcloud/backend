@@ -25,10 +25,6 @@ export type PersistedJob = Omit<Static<typeof FOTAJob>, '@context'> & {
 	 */
 	pk: string
 	/**
-	 * The nRF Cloud account
-	 */
-	account: string
-	/**
 	 * The target of the job
 	 */
 	target: FOTAJobTarget

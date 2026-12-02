@@ -5,7 +5,6 @@ import { SSMClient } from '@aws-sdk/client-ssm'
 import { STS } from '@aws-sdk/client-sts'
 import { ensureGitHubOIDCProvider } from '@bifravst/ci'
 import { fromEnv } from '@bifravst/from-env'
-import { getAllAccounts } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { getCertificateForDomain } from '../aws/acm.ts'
@@ -113,12 +112,6 @@ const { mqttBridgeContainerTag } = fromEnv({
 	mqttBridgeContainerTag: 'MQTT_BRIDGE_CONTAINER_TAG',
 })(process.env)
 
-// Fetch all the configured nRF Cloud Accounts
-const nRFCloudAccounts = await getAllAccounts({
-	ssm,
-	stackName: STACK_NAME,
-})
-
 const isTest = process.env.IS_TEST === '1'
 const apiDomainName = process.env.API_DOMAIN_NAME
 const apiDomainRoute53RoleArn = process.env.API_DOMAIN_ROUTE_53_ROLE_ARN
@@ -132,7 +125,6 @@ new BackendApp({
 	iotEndpoint: await getIoTEndpoint({ iot }),
 	mqttBridgeCertificate,
 	caCertificate,
-	nRFCloudAccounts,
 	mqttBridgeContainerTag,
 	repository,
 	gitHubOICDProviderArn: await ensureGitHubOIDCProvider({

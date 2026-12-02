@@ -14,7 +14,6 @@ import {
 	DeviceNotFoundError,
 	getDeviceById,
 } from '../../devices/getDeviceById.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 
 type WithDeviceMiddlewareObject<AuthProps extends Record<string, string>> =
 	MiddlewareObj<
@@ -82,7 +81,6 @@ export const withDevice: WithDeviceMiddleware = (args) => {
 						// Device not found
 						req.context.device = {
 							id: maybeValidJWT.device.deviceId,
-							account: NRF_CLOUD_ACCOUNT,
 						}
 						return undefined
 					}
@@ -119,5 +117,5 @@ export const withDevice: WithDeviceMiddleware = (args) => {
 }
 
 export type WithDevice = {
-	device: Pick<Device, 'id' | 'hideDataBefore' | 'account'>
+	device: Pick<Device, 'id' | 'hideDataBefore'>
 }

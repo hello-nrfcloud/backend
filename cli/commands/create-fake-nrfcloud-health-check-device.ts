@@ -9,6 +9,7 @@ import { generateCode } from '@hello.nrfcloud.com/proto/fingerprint'
 import chalk from 'chalk'
 import { randomUUID } from 'node:crypto'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import {
 	updateSettings,
 	type Settings,
@@ -23,11 +24,11 @@ export const createFakeNrfCloudHealthCheckDevice = ({
 	iot: IoTClient
 	ssm: SSMClient
 }): CommandDefinition => ({
-	command: 'create-fake-nrfcloud-health-check-device <account>',
-	action: async (account) => {
+	command: 'create-fake-nrfcloud-health-check-device',
+	action: async () => {
 		const deviceId = `health-check-${randomUUID()}`
 
-		const fakeTenantParameter = `/${STACK_NAME}/${account}/fakeTenant`
+		const fakeTenantParameter = `/${STACK_NAME}/${NRF_CLOUD_ACCOUNT}/fakeTenant`
 		const tenantId = (
 			await ssm.send(
 				new GetParameterCommand({
@@ -36,9 +37,7 @@ export const createFakeNrfCloudHealthCheckDevice = ({
 			)
 		).Parameter?.Value
 		if (tenantId === undefined) {
-			throw new Error(
-				`${STACK_NAME}/${account} has no fake nRF Cloud Account device`,
-			)
+			throw new Error(`${STACK_NAME} has no fake nRF Cloud Account device`)
 		}
 
 		const policyName = `fake-nrfcloud-account-device-policy-${tenantId}`
@@ -73,7 +72,7 @@ export const createFakeNrfCloudHealthCheckDevice = ({
 			healthCheckModel: 'PCA20065',
 			healthCheckFingerPrint: `29a.${generateCode()}`,
 		}
-		await updateSettings({ ssm, stackName: STACK_NAME, account })(settings)
+		await updateSettings({ ssm, stackName: STACK_NAME })(settings)
 
 		console.debug(chalk.white(`Fake nRF Cloud health check device settings:`))
 		Object.entries(settings).forEach(([k, v]) => {

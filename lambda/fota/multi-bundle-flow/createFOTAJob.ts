@@ -6,7 +6,7 @@ import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import { createFOTAJob } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import middy from '@middy/core'
 import { loggingFetch } from '../../../util/loggingFetch.ts'
-import { getAllNRFCloudAPIConfigs } from '../../nrfcloud/getAllNRFCloudAPIConfigs.ts'
+import { getNRFCloudAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { stackName } = fromEnv({
 	stackName: 'STACK_NAME',
@@ -14,13 +14,12 @@ const { stackName } = fromEnv({
 
 const ssm = new SSMClient({})
 
-const allNRFCloudAPIConfigs = getAllNRFCloudAPIConfigs({ ssm, stackName })()
+const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 const { track } = metricsForComponent('deviceFOTA')
 const trackFetch = loggingFetch({ track, log: logger('deviceFOTA') })
 
 export const handler = middy<{
-	account: string
 	deviceId: string
 	nextBundle: {
 		bundleId: string
@@ -33,12 +32,7 @@ export const handler = middy<{
 		): Promise<{
 			jobId: string
 		}> => {
-			const { apiKey, apiEndpoint } =
-				(await allNRFCloudAPIConfigs)[event.account] ?? {}
-			if (apiKey === undefined || apiEndpoint === undefined)
-				throw new Error(
-					`nRF Cloud API key for ${event.account} is not configured.`,
-				)
+			const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
 
 			const createJob = createFOTAJob(
 				{

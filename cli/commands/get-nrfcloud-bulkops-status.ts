@@ -2,6 +2,7 @@ import type { SSMClient } from '@aws-sdk/client-ssm'
 import { bulkOpsRequests } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const getNRFCloudBulkOpsStatus = ({
@@ -11,12 +12,12 @@ export const getNRFCloudBulkOpsStatus = ({
 	ssm: SSMClient
 	stackName: string
 }): CommandDefinition => ({
-	command: 'get-nrfcloud-bulkops-status <account> <bulkOpsId>',
-	action: async (account, bulkOpsId) => {
+	command: 'get-nrfcloud-bulkops-status <bulkOpsId>',
+	action: async (bulkOpsId) => {
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const maybeRequest = await bulkOpsRequests({

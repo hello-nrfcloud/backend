@@ -168,7 +168,6 @@ export class MultiBundleFOTAFlow extends Construct {
 							nextBundle: JsonPath.objectAt('$.nextBundle'),
 							upgradePath: JsonPath.objectAt('$.upgradePath'),
 							deviceId: JsonPath.stringAt('$.deviceId'),
-							account: JsonPath.stringAt('$.account'),
 							reportedVersion: JsonPath.stringAt('$.reportedVersion'),
 							usedVersions: JsonPath.jsonMerge(
 								JsonPath.objectAt('$.usedVersions'),
@@ -196,9 +195,6 @@ export class MultiBundleFOTAFlow extends Construct {
 									),
 									status: DynamoAttributeValue.fromString(
 										nRFCloudFOTAJobStatus.QUEUED,
-									),
-									account: DynamoAttributeValue.fromString(
-										JsonPath.stringAt('$.account'),
 									),
 									lastUpdatedAt: DynamoAttributeValue.fromString(
 										JsonPath.stateEnteredTime,
@@ -269,7 +265,6 @@ export class MultiBundleFOTAFlow extends Construct {
 									),
 									upgradePath: JsonPath.objectAt('$[0].upgradePath'),
 									deviceId: JsonPath.stringAt('$[0].deviceId'),
-									account: JsonPath.stringAt('$[0].account'),
 									fotaJob: JsonPath.objectAt('$[0].fotaJob'),
 									updatedDeviceFirmwareDetails: JsonPath.objectAt(
 										'$[0].updatedDeviceFirmwareDetails',
@@ -380,9 +375,6 @@ export class MultiBundleFOTAFlow extends Construct {
 									pk: DynamoAttributeValue.fromString(
 										JsonPath.stringAt('$.jobItem.id.S'),
 									), // "01J71XVDKV9YY7H4CDCKQXJB3Q",
-									account: DynamoAttributeValue.fromString(
-										JsonPath.stringAt('$.jobItem.account.S'),
-									), // "nordic",
 									deviceId: DynamoAttributeValue.fromString(
 										JsonPath.stringAt('$.jobItem.deviceId.S'),
 									), // "oob-350006668224459",
@@ -430,7 +422,7 @@ export class MultiBundleFOTAFlow extends Construct {
 			// We need standard state machine type because express state machines only run for 5 minutes
 			stateMachineType: StateMachineType.STANDARD,
 			definitionBody: DefinitionBody.fromChainable(
-				// we start with valid input from the REST request: deviceId + upgradePath + account
+				// we start with valid input from the REST request: deviceId + upgradePath
 				// get the reported version of the device
 				GetDeviceFirmwareDetails.task.next(
 					new Pass(this, 'setInitialUsedVersions', {

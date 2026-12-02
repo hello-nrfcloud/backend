@@ -19,6 +19,7 @@ import { Construct } from 'constructs'
 import { readFileSync } from 'node:fs'
 import { type CAFiles } from '../../bridge/caLocation.ts'
 import type { CertificateFiles } from '../../bridge/mqttBridgeCertificateLocation.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { ScopeContexts } from '../../settings/scope.ts'
 
 export class Integration extends Construct {
@@ -30,13 +31,11 @@ export class Integration extends Construct {
 			mqttBridgeCertificate,
 			caCertificate,
 			bridgeImage,
-			nRFCloudAccounts,
 		}: {
 			iotEndpoint: string
 			mqttBridgeCertificate: CertificateFiles
 			caCertificate: CAFiles
 			bridgeImage: ContainerImage
-			nRFCloudAccounts: Array<string>
 		},
 	) {
 		super(parent, 'Integration')
@@ -212,7 +211,7 @@ export class Integration extends Construct {
 			),
 		}
 
-		const { environment, secrets } = nRFCloudAccounts.reduce(
+		const { environment, secrets } = [NRF_CLOUD_ACCOUNT].reduce(
 			(result, account, index) => {
 				const bridgeNo = String(index + 2).padStart(2, '0')
 				const accountEnvironmentIdentifier = account.replace(/[^0-9a-z]/gi, '_')

@@ -13,7 +13,7 @@ import {
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import middy from '@middy/core'
 import type { DynamoDBStreamEvent } from 'aws-lambda'
-import { getAllNRFCloudAPIConfigs } from '../../nrfcloud/getAllNRFCloudAPIConfigs.ts'
+import { getNRFCloudAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
 import type { PersistedJob } from '../jobRepo.ts'
 import type { NrfCloudFOTAJob } from '../NrfCloudFOTAJob.ts'
 
@@ -26,7 +26,7 @@ const { stackName, jobStatusTableName, parentJobIdIndexName } = fromEnv({
 const ssm = new SSMClient({})
 const db = new DynamoDBClient({})
 
-const allNRFCloudAPIConfigs = getAllNRFCloudAPIConfigs({ ssm, stackName })()
+const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 export const handler = middy<DynamoDBStreamEvent>()
 	.use(requestLogger())
@@ -58,12 +58,7 @@ export const handler = middy<DynamoDBStreamEvent>()
 				continue
 			}
 
-			const { apiKey, apiEndpoint } =
-				(await allNRFCloudAPIConfigs)[job.account] ?? {}
-			if (apiKey === undefined || apiEndpoint === undefined)
-				throw new Error(
-					`nRF Cloud API key for ${job.account} is not configured.`,
-				)
+			const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
 
 			for (const job of jobs ?? []) {
 				const nrfCloudJob = unmarshall(job) as Pick<

@@ -9,7 +9,6 @@ import { getAttributesForDevice } from '../../../devices/getAttributesForDevice.
 import { getDeviceByFingerprint } from '../../../devices/getDeviceByFingerprint.ts'
 import { registerDevice } from '../../../devices/registerDevice.ts'
 import { registerUnsupportedDevice } from '../../../devices/registerUnsupportedDevice.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../../settings/account.ts'
 
 export const createDeviceForModel = ({
 	db,
@@ -23,30 +22,21 @@ export const createDeviceForModel = ({
 	regExpMatchedStep(
 		{
 			regExp:
-				/^I have the fingerprint for a `(?<model>[^`]+)` device(?<maybeaccount> in the `(?<account>[^`]+)` account)? in `(?<storageName>[^`]+)`$/,
+				/^I have the fingerprint for a `(?<model>[^`]+)` device in `(?<storageName>[^`]+)`$/,
 			schema: Type.Object({
 				model: Type.String(),
 				storageName: Type.String(),
-				account: Type.Optional(Type.String()),
 			}),
 		},
-		async ({
-			match: { model, account: maybeAccount, storageName },
-			log: { progress },
-			context,
-		}) => {
-			const account = maybeAccount ?? NRF_CLOUD_ACCOUNT
+		async ({ match: { model, storageName }, log: { progress }, context }) => {
 			const fingerprint = `92b.${generateCode()}`
 			const id = `oob-${IMEI()}`
 
-			progress(
-				`Registering device ${id} of ${account} account into table ${devicesTable}`,
-			)
+			progress(`Registering device ${id} into table ${devicesTable}`)
 			await registerDevice({ db, devicesTableName: devicesTable })({
 				id,
 				model,
 				fingerprint,
-				account,
 				hwVersion: '0.0.0-development',
 			})
 
