@@ -1,7 +1,6 @@
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation'
 import { CloudWatchLogsClient } from '@aws-sdk/client-cloudwatch-logs'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { ECRClient } from '@aws-sdk/client-ecr'
 import { IoTClient } from '@aws-sdk/client-iot'
 import { LambdaClient } from '@aws-sdk/client-lambda'
 import { SSMClient } from '@aws-sdk/client-ssm'
@@ -10,25 +9,22 @@ import { stackOutput } from '@bifravst/cloudformation-helpers'
 import chalk from 'chalk'
 import { program } from 'commander'
 import { env } from '../aws/env.ts'
-import { getIoTEndpoint } from '../aws/getIoTEndpoint.ts'
 import type { StackOutputs } from '../cdk/BackendStack.ts'
 import { STACK_NAME } from '../cdk/stackConfig.ts'
 import psjon from '../package.json' with { type: 'json' }
-import { buildContainersCommand } from './commands/build-container.ts'
-import { cleanBackupCertificates } from './commands/clean-backup-certificates.ts'
 import type { CommandDefinition } from './commands/CommandDefinition.ts'
 import { configureFeedbackCommand } from './commands/configure-feedback.ts'
 import { configureMapCommand } from './commands/configure-map.ts'
 import { configureMemfaultCommand } from './commands/configure-memfault.ts'
+import { configureMessageRoutingCommand } from './commands/configure-message-routing.ts'
 import { configureRFCloudAccountCommand } from './commands/configure-nrfcloud-account.ts'
-import { createFakeNrfCloudAccountDeviceCredentials } from './commands/create-fake-nrfcloud-account-device-credentials.ts'
+import { createFakeNrfCloudAccount } from './commands/create-fake-nrfcloud-account.ts'
 import { createFakeNrfCloudHealthCheckDevice } from './commands/create-fake-nrfcloud-health-check-device.ts'
 import { createHealthCheckDevice } from './commands/create-health-check-device.ts'
 import { getNRFCloudBulkOpsStatus } from './commands/get-nrfcloud-bulkops-status.ts'
 import { importDeviceCommand } from './commands/import-device.ts'
 import { importDevicesCommand } from './commands/import-devices.ts'
 import { importUnsupportedDevice } from './commands/import-unsupported-device.ts'
-import { initializeNRFCloudAccountCommand } from './commands/initialize-nrfcloud-account.ts'
 import { listDevicesCommand } from './commands/list-devices.ts'
 import { logsCommand } from './commands/logs.ts'
 import { registerDeviceCommand } from './commands/register-device.ts'
@@ -44,7 +40,6 @@ const cf = new CloudFormationClient({})
 const lambda = new LambdaClient({})
 const logs = new CloudWatchLogsClient({})
 const sts = new STSClient({})
-const ecr = new ECRClient({})
 
 const accountEnv = await env({ sts })
 
@@ -70,13 +65,10 @@ const CLI = async ({ isCI }: { isCI: boolean }) => {
 	const commands: CommandDefinition[] = [
 		configureRFCloudAccountCommand({ ssm }),
 		logsCommand({ stackName: STACK_NAME, cf, logs }),
-		cleanBackupCertificates({ ssm }),
 		configureFeedbackCommand({ ssm, stackName: STACK_NAME }),
 		configureMemfaultCommand({ ssm, stackName: STACK_NAME }),
+		configureMessageRoutingCommand({ ssm, stackName: STACK_NAME }),
 		configureMapCommand({ ssm, stackName: STACK_NAME }),
-		buildContainersCommand({
-			ecr,
-		}),
 		updateLambda({
 			stackName: STACK_NAME,
 			cf,
@@ -84,12 +76,10 @@ const CLI = async ({ isCI }: { isCI: boolean }) => {
 		}),
 	]
 
-	const iotEndpoint = await getIoTEndpoint({ iot })
-
 	if (isCI) {
 		console.error('Running on CI...')
 		commands.push(
-			createFakeNrfCloudAccountDeviceCredentials({
+			createFakeNrfCloudAccount({
 				iot,
 				ssm,
 			}),
@@ -99,13 +89,6 @@ const CLI = async ({ isCI }: { isCI: boolean }) => {
 			}),
 		)
 	} else {
-		commands.push(
-			initializeNRFCloudAccountCommand({
-				ssm,
-				iotEndpoint,
-				stackName: STACK_NAME,
-			}),
-		)
 		commands.push(
 			createHealthCheckDevice({
 				ssm,

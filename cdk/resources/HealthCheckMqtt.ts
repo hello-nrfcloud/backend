@@ -1,4 +1,3 @@
-import { type ECRImage as BridgeSettings } from '@bifravst/aws-cdk-ecr-helpers/image'
 import { PackedLambdaFn } from '@bifravst/aws-cdk-lambda-helpers/cdk'
 import type { aws_lambda as Lambda } from 'aws-cdk-lib'
 import {
@@ -10,8 +9,6 @@ import { Construct } from 'constructs'
 import type { BackendLambdas } from '../packBackendLambdas.ts'
 import type { DeviceStorage } from './DeviceStorage.ts'
 import type { WebsocketAPI } from './WebsocketAPI.ts'
-
-export type BridgeImageSettings = BridgeSettings
 
 export class HealthCheckMqtt extends Construct {
 	public readonly healthCheck: PackedLambdaFn
@@ -32,7 +29,7 @@ export class HealthCheckMqtt extends Construct {
 		super(parent, 'HealthCheckMqtt')
 
 		const scheduler = new Events.Rule(this, 'scheduler', {
-			description: `Scheduler to health check mqtt bridge`,
+			description: `Scheduler to health check device messages sent via MQTT`,
 			schedule: Events.Schedule.rate(Duration.minutes(1)),
 		})
 
@@ -43,7 +40,7 @@ export class HealthCheckMqtt extends Construct {
 			lambdaSources.healthCheck,
 			{
 				timeout: Duration.seconds(15),
-				description: 'End to end test for mqtt bridge',
+				description: 'End to end test for device messages sent via MQTT',
 				environment: {
 					DEVICES_TABLE_NAME: deviceStorage.devicesTable.tableName,
 					WEBSOCKET_URL: websocketAPI.websocketURI,

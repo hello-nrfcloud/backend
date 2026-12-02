@@ -6,20 +6,15 @@ on:
       ref:
         description: "Version to deploy"
         required: true
-      mqtt_bridge_tag:
-        description: "MQTT bridge container tag to deploy"
-        required: true
 
 permissions:
   id-token: write
-  packages: write
 
 env:
   STACK_NAME: ${{ vars.STACK_NAME }}
   AWS_REGION: ${{ vars.AWS_REGION }}
   FORCE_COLOR: 3
   JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION: 1
-  REGISTRY: ghcr.io
   API_DOMAIN_NAME: ${{ vars.API_DOMAIN_NAME }}
   API_DOMAIN_ROUTE_53_ROLE_ARN: ${{ secrets.API_DOMAIN_ROUTE_53_ROLE_ARN }}
 
@@ -31,89 +26,15 @@ jobs:
       - name: Print inputs
         run: |
           echo ref=${{ github.event.inputs.ref }}
-          echo mqtt_bridge_tag=${{ github.event.inputs.mqtt_bridge_tag }}
-
-  docker:
-    name: Push Docker images to ECR
-
-    runs-on: ubuntu-26.04
-
-    environment: production
-
-    strategy:
-      matrix:
-        image:
-          - mqtt-bridge
-        include:
-          - image: mqtt-bridge
-            tag: ${{ github.event.inputs.mqtt_bridge_tag }}
-
-    steps:
-      - name: Log in to the repo's container registry
-        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Pull Docker image from repository registry
-        run: |
-          docker pull ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ matrix.tag }}
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Get credentials for ECR
-        id: token
-        run: |
-          CREDS=$(aws ecr get-authorization-token | jq -r '.authorizationData[0].authorizationToken')
-          PARTS=($(echo $CREDS | tr ':' '\n'))
-          TOKEN=${PARTS[1]}
-          echo "token=$TOKEN" >> $GITHUB_OUTPUT
-          echo "::add-mask::$TOKEN"
-
-      - name: Get repository on ECR
-        id: repositoryUri
-        run: |
-          REPO_URI=$(aws ecr describe-repositories --repository-names ${{ env.STACK_NAME }}-${{ matrix.image }} | jq -r '.repositories[0].repositoryUri')
-          echo "repositoryUri=$REPO_URI" >> $GITHUB_OUTPUT
-
-      - name: Log in to the repo's container registry
-        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef
-        with:
-          registry: ${{ steps.repositoryUri.outputs.repositoryUri }}
-          username: AWS
-          password: ${{ steps.token.outputs.token }}
-
-      - name: Tag Docker image for ECR
-        run: |
-          docker tag ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.image }}:${{ matrix.tag }} ${{ steps.repositoryUri.outputs.repositoryUri }}:${{ matrix.tag }}
-
-      - name: Check if Docker image exists on ECR
-        id: check-docker-image
-        continue-on-error: true
-        run: |
-          docker manifest inspect ${{ steps.repositoryUri.outputs.repositoryUri }}:${{ matrix.tag }}
-
-      - name: Push Docker image to ECR
-        if: steps.check-docker-image.outcome == 'failure'
-        run: |
-          docker push ${{ steps.repositoryUri.outputs.repositoryUri }}:${{ matrix.tag }}
 
   deploy:
     runs-on: ubuntu-26.04
 
     environment: production
 
-    needs: docker
-
     env:
       FORCE_COLOR: 3
       JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION: 1
-      MQTT_BRIDGE_CONTAINER_TAG: ${{ github.event.inputs.mqtt_bridge_tag }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

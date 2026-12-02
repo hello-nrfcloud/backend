@@ -1,31 +1,16 @@
 import { ACMClient } from '@aws-sdk/client-acm'
 import { IAMClient } from '@aws-sdk/client-iam'
-import { IoTClient } from '@aws-sdk/client-iot'
-import { SSMClient } from '@aws-sdk/client-ssm'
 import { STS } from '@aws-sdk/client-sts'
 import { ensureGitHubOIDCProvider } from '@bifravst/ci'
-import { fromEnv } from '@bifravst/from-env'
-import { mkdir } from 'node:fs/promises'
-import path from 'node:path'
 import { getCertificateForDomain } from '../aws/acm.ts'
 import { env } from '../aws/env.ts'
-import { getIoTEndpoint } from '../aws/getIoTEndpoint.ts'
-import { caLocation } from '../bridge/caLocation.ts'
-import { ensureCA } from '../bridge/ensureCA.ts'
-import { ensureMQTTBridgeCredentials } from '../bridge/ensureMQTTBridgeCredentials.ts'
-import { mqttBridgeCertificateLocation } from '../bridge/mqttBridgeCertificateLocation.ts'
-import { debug, type logFn } from '../cli/log.ts'
 import pJSON from '../package.json' with { type: 'json' }
-import { ScopeContexts, type ScopeContext } from '../settings/scope.ts'
 import { BackendApp } from './BackendApp.ts'
-import { restoreCertificateFromSSM } from './helpers/certificates/restoreCertificateFromSSM.ts'
-import { storeCertificateInSSM } from './helpers/certificates/storeCertificateInSSM.ts'
 import { pack as packBaseLayer } from './layers/baseLayer.ts'
 import { pack as packCDKLayer } from './layers/cdkLayer.ts'
 import { pack as packHealthCheckLayer } from './layers/healthCheckLayer.ts'
 import { pack as packJWTLayer } from './layers/jwtLayer.ts'
 import { packBackendLambdas } from './packBackendLambdas.ts'
-import { STACK_NAME } from './stackConfig.ts'
 
 const repoUrl = new URL(pJSON.repository.url)
 const repository = {
@@ -33,84 +18,11 @@ const repository = {
 	repo: repoUrl.pathname.split('/')[2]?.replace(/\.git$/, '') ?? 'backend',
 }
 
-const iot = new IoTClient({})
 const sts = new STS({})
 const iam = new IAMClient({})
-const ssm = new SSMClient({})
 const acm = new ACMClient({})
 
 const accountEnv = await env({ sts })
-
-const certsDir = path.join(
-	process.cwd(),
-	'certificates',
-	`${accountEnv.account}@${accountEnv.region}`,
-	STACK_NAME,
-)
-await mkdir(certsDir, { recursive: true })
-const mqttBridgeCertificateFiles = mqttBridgeCertificateLocation({
-	certsDir,
-})
-const caCertificateFiles = caLocation({
-	certsDir,
-})
-
-const mqttBridgeDebug = debug('MQTT bridge')
-const caDebug = debug('CA certificate')
-
-const certificates = [
-	// MQTT certificate
-	[
-		ScopeContexts.NRFCLOUD_BRIDGE_CERTIFICATE_MQTT,
-		mqttBridgeCertificateFiles,
-		mqttBridgeDebug,
-	],
-	// CA certificate
-	[ScopeContexts.NRFCLOUD_BRIDGE_CERTIFICATE_CA, caCertificateFiles, caDebug],
-] as [ScopeContext, Record<string, string>, logFn][]
-
-// Restore message bridge certificates from SSM
-const restoredCertificates = await Promise.all(
-	certificates.map(async ([scopeContext, certsMap, debug]) =>
-		restoreCertificateFromSSM({ ssm, stackName: STACK_NAME })(
-			scopeContext,
-			certsMap,
-			debug,
-		),
-	),
-)
-
-// Pick up existing, or create new certificates
-const mqttBridgeCertificate = await ensureMQTTBridgeCredentials({
-	iot,
-	certsDir,
-	debug: mqttBridgeDebug,
-})()
-const caCertificate = await ensureCA({
-	certsDir,
-	iot,
-	debug: caDebug,
-})()
-
-// Store message bridge certificates in SSM
-await Promise.all(
-	certificates.map(async ([scope, certsMap, debug], k) => {
-		if (restoredCertificates[k] === true) {
-			debug(`Certificate was restored. Nothing to store.`)
-			return
-		}
-		await storeCertificateInSSM({ ssm, stackName: STACK_NAME })(
-			scope,
-			certsMap,
-			debug,
-		)
-	}),
-)
-
-// Ensure needed container images exist
-const { mqttBridgeContainerTag } = fromEnv({
-	mqttBridgeContainerTag: 'MQTT_BRIDGE_CONTAINER_TAG',
-})(process.env)
 
 const isTest = process.env.IS_TEST === '1'
 const apiDomainName = process.env.API_DOMAIN_NAME
@@ -122,10 +34,6 @@ new BackendApp({
 	healthCheckLayer: await packHealthCheckLayer(),
 	cdkLayer: await packCDKLayer(),
 	jwtLayer: await packJWTLayer(),
-	iotEndpoint: await getIoTEndpoint({ iot }),
-	mqttBridgeCertificate,
-	caCertificate,
-	mqttBridgeContainerTag,
 	repository,
 	gitHubOICDProviderArn: await ensureGitHubOIDCProvider({
 		iam,

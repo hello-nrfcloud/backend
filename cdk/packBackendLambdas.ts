@@ -23,6 +23,7 @@ export type BackendLambdas = {
 	updateDeviceState: PackedLambda
 	getDeviceByFingerprint: PackedLambda
 	feedback: PackedLambda
+	messageRoutingReceiver: PackedLambda
 	storeObjectsInTimestream: PackedLambda
 	queryLwM2MHistory: PackedLambda
 	apiHealthCheck: PackedLambda
@@ -95,6 +96,10 @@ export const packBackendLambdas = async (): Promise<BackendLambdas> => ({
 	updateDeviceState: await pack('updateDeviceState'),
 	getDeviceByFingerprint: await pack('getDeviceByFingerprint'),
 	feedback: await pack('feedback'),
+	messageRoutingReceiver: await packFromFolder('messageRouting')(
+		'messageRoutingReceiver',
+		'receiver',
+	),
 	storeObjectsInTimestream: await pack('storeObjectsInTimestream'),
 	queryLwM2MHistory: await pack('queryLwM2MHistory'),
 	apiHealthCheck: await pack('apiHealthCheck'),

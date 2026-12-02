@@ -9,9 +9,6 @@ on:
       stackName:
         description: "Name of the stack to clean"
         required: true
-      mqtt_bridge_tag:
-        description: "MQTT bridge container tag to deploy"
-        required: true
       http_api_mock_stack_name:
         description: "Stack name of the HTTP API mock instance"
         required: true
@@ -20,7 +17,6 @@ env:
   FORCE_COLOR: 3
   JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION: 1
   STACK_NAME: ${{ github.event.inputs.stackName }}
-  MQTT_BRIDGE_CONTAINER_TAG: ${{ github.event.inputs.mqtt_bridge_tag }}
 
 jobs:
   cleanup:
@@ -60,15 +56,12 @@ jobs:
 
       - name: Clean up SSM parameters
         run: |
-          ./cli.sh fake-nrfcloud-account-device --remove
+          ./cli.sh fake-nrfcloud-account --remove
           ./cli.sh configure-nrfcloud-account apiEndpoint -X
           ./cli.sh configure-nrfcloud-account apiKey -X
           ./cli.sh configure-feedback webhookURL -X
-          ./cli.sh clean-backup-certificates
-
-      - name: Delete ECR repositories
-        run: |
-          aws ecr delete-repository --force --repository-name ${{ env.STACK_NAME }}-mqtt-bridge
+          ./cli.sh configure-message-routing token -X
+          ./cli.sh configure-message-routing secret -X
 
   cleanup-http-api-mock:
     runs-on: ubuntu-26.04

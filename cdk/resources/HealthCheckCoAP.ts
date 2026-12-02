@@ -56,7 +56,7 @@ export class HealthCheckCoAP extends Construct {
 			lambdaSources.healthCheckForCoAP,
 			{
 				timeout: Duration.seconds(30),
-				description: 'End to end test for CoAP to mqtt bridge',
+				description: 'End to end test for device messages sent via CoAP',
 				environment: {
 					DEVICES_TABLE_NAME: deviceStorage.devicesTable.tableName,
 					WEBSOCKET_URL: websocketAPI.websocketURI,

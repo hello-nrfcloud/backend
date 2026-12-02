@@ -1,8 +1,6 @@
 import type { IoTClient } from '@aws-sdk/client-iot'
 import {
-	AttachPolicyCommand,
 	CertificateStatus,
-	CreateKeysAndCertificateCommand,
 	CreatePolicyCommand,
 	DeleteCertificateCommand,
 	DeletePolicyCommand,
@@ -30,21 +28,20 @@ import { randomUUID } from 'node:crypto'
 import { getIoTEndpoint } from '../../aws/getIoTEndpoint.ts'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
 import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
-import { isString } from '../../util/isString.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
-export const createFakeNrfCloudAccountDeviceCredentials = ({
+export const createFakeNrfCloudAccount = ({
 	iot,
 	ssm,
 }: {
 	iot: IoTClient
 	ssm: SSMClient
 }): CommandDefinition => ({
-	command: 'fake-nrfcloud-account-device',
+	command: 'fake-nrfcloud-account',
 	options: [
 		{
 			flags: '-X, --remove',
-			description: `remove the fake device`,
+			description: `remove the fake nRF Cloud account`,
 		},
 	],
 	action: async ({ remove }) => {
@@ -59,7 +56,7 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 				)
 			).Parameter?.Value
 			if (fakeTenant === undefined) {
-				throw new Error(`${STACK_NAME} has no fake nRF Cloud Account device`)
+				throw new Error(`${STACK_NAME} has no fake nRF Cloud account`)
 			}
 			const policyName = `fake-nrfcloud-account-device-policy-${fakeTenant}`
 			const targets = await iot.send(
@@ -146,34 +143,7 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 			}),
 		)
 
-		console.debug(chalk.magenta(`Creating IoT certificate`))
-		const credentials = await iot.send(
-			new CreateKeysAndCertificateCommand({
-				setAsActive: true,
-			}),
-		)
-
-		console.debug(chalk.magenta(`Attaching policy to IoT certificate`))
-		await iot.send(
-			new AttachPolicyCommand({
-				policyName,
-				target: credentials.certificateArn,
-			}),
-		)
-
-		const pk = credentials.keyPair?.PrivateKey
-		if (
-			!isString(credentials.certificatePem) ||
-			!isString(pk) ||
-			!isString(credentials.certificateArn)
-		) {
-			throw new Error(`Failed to create certificate!`)
-		}
-
 		const settings: Partial<Settings> = {
-			accountDeviceClientCert: credentials.certificatePem,
-			accountDevicePrivateKey: pk,
-			accountDeviceClientId: `account-${tenantId}`,
 			mqttEndpoint: await getIoTEndpoint({ iot }),
 			mqttTopicPrefix: `prod/${tenantId}/`,
 		}
@@ -197,5 +167,5 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 			}),
 		)
 	},
-	help: 'Creates IoT hub credentials used by the MQTT bridge to connect to',
+	help: 'Emulates an nRF Cloud account on AWS IoT for end-to-end tests (MQTT endpoint and topic prefix)',
 })

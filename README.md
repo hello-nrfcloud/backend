@@ -42,15 +42,40 @@ This repo
 
 ### Run once
 
-To setup MQTT bridge, you have to run the below command to generate a
-certificate used by MQTT broker to connect nRF Cloud under your account. So, you
-need to prepare nRF Cloud API key.
+Configure the nRF Cloud account and create the device used for the health
+checks:
 
 ```bash
 ./cli.sh configure-nrfcloud-account apiKey <API key>
-./cli.sh initialize-nrfcloud-account
+./cli.sh configure-nrfcloud-account mqttEndpoint mqtt.nrfcloud.com
+./cli.sh configure-nrfcloud-account mqttTopicPrefix <stage>/<team ID>/ # e.g. prod/bbfe6b73-a46a-43ad-94bd-8e4b4a7847ce/
 ./cli.sh create-health-check-device
 ```
+
+The MQTT topic prefix of the account is reported by every device in its shadow
+(`state.reported.nrfcloud_mqtt_topic_prefix`).
+
+#### nRF Cloud Message Routing
+
+Device messages are received from nRF Cloud using the
+[Message Routing Service](https://docs.memfault.com/docs/nrfcloud/message-routing).
+Generate the token and the secret that nRF Cloud uses to authenticate the
+requests:
+
+```bash
+./cli.sh configure-message-routing token
+./cli.sh configure-message-routing secret
+```
+
+After deploying, create a destination in nRF Cloud (_Data Ingestion > Message
+Routing_):
+
+- **URL**: the `messageRoutingURL` stack output
+- **Data Categories**: _Device Messages_
+- **Advanced Settings**: set **Token** and **Secret** to the values configured
+  above, and keep _Require valid SSL certificate_ enabled.
+
+The destination is verified automatically.
 
 #### nRF Cloud Location Services Service Key
 
@@ -70,18 +95,6 @@ this you need to configure the settings for your Memfault project:
 ./cli.sh configure-memfault projectSlug <projectSlug> # e.g. hello-nrfcloud-com
 ```
 
-### Build the docker images
-
-Some of the feature are run from docker containers, ensure they have been built
-and published before deploying the solutions.
-
-```bash
-export MQTT_BRIDGE_CONTAINER_TAG=$(./cli.sh build-container mqtt-bridge)
-
-# You can add these outputs to your .env file
-echo MQTT_BRIDGE_CONTAINER_TAG=$MQTT_BRIDGE_CONTAINER_TAG
-```
-
 ### Deploy
 
 ```bash
@@ -89,17 +102,16 @@ npx cdk bootstrap # if this is the first time you use CDK in this account
 npx cdk deploy --all
 ```
 
-## What messages MQTT bridge forwards
+## Which messages are forwarded from nRF Cloud
 
-According to nRF Cloud documentation,
-[Setting up a message bridge](https://docs.nordicsemi.com/bundle/nrf-cloud/page/Devices/MessagesAndAlerts/SetupMessageBridge.html),
-all messages under `<stage>/<team id>/m/#` are bridged. Since the messages are
-forwarded from nRF Cloud, therefore all messages are following the protocol
-described
-[here](https://github.com/nRFCloud/application-protocols/tree/v1/schemas).
+The Message Routing receiver publishes the device-to-cloud messages
+(`<stage>/<team ID>/m/d/<device ID>/d2c...`, and CoAP requests to `/msg/d2c...`)
+to AWS IoT under `data/m/d/<device ID>/d2c...`, where they are processed by IoT
+rules. The messages follow the
+[nRF Cloud application protocol](https://github.com/nRFCloud/application-protocols/tree/v1/schemas).
+Raw (binary) messages are published as `{"data": "<base64>"}`.
 
-**Note** Shadow data will **NOT** be forwarded to MQTT bridge since they are
-using topic as `$aws/things/${deviceId}/shadow/update`
+All other messages (for example shadow updates) are ignored.
 
 ## Continuous Deployment using GitHub Actions
 
@@ -173,7 +185,7 @@ gh secret set API_DOMAIN_ROUTE_53_ROLE_ARN --env production --body arn:aws:iam::
 
 ## Websocket Protocol
 
-Message received from MQTT bridge will be published to websocket connection that
+Message received from nRF Cloud will be published to websocket connection that
 associates with the same device id.
 
 Messages will be converted using

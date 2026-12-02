@@ -9,14 +9,12 @@ permissions:
   contents: write
   issues: write
   actions: write
-  packages: write
 
 env:
   CI: 1
   FORCE_COLOR: 3
   JSII_SILENCE_WARNING_UNTESTED_NODE_VERSION: 1
   COAP_SIMULATOR_DOWNLOAD_URL: ${{ secrets.COAP_SIMULATOR_DOWNLOAD_URL }}
-  REGISTRY: ghcr.io
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -115,65 +113,11 @@ jobs:
           RANDOM_STRING=`node -e "const crypto = require('crypto'); process.stdout.write(crypto.randomBytes(Math.ceil(8 * 0.5)).toString('hex').slice(0, 8));"`
           echo "stackName=hni-${RANDOM_STRING}" >> $GITHUB_OUTPUT
 
-  # Containers are rebuilt for every run, this ensures that they can actually
-  # be built. If we were to use a pre-built version here we could run into
-  # the risk that they are no longer buildable.
-
-  mqtt-bridge-container:
-    needs: [stack-name, unit-tests]
-
-    runs-on: ubuntu-26.04
-
-    timeout-minutes: 5
-
-    env:
-      STACK_NAME: ${{ needs.stack-name.outputs.stackName }}
-
-    outputs:
-      tag: ${{ steps.build.outputs.tag }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ">=26.13.1 <27"
-          cache: "npm"
-
-      - name: Install NPM version specified in package.json
-        uses: ./.github/actions/install-npm
-
-      - name: Install dependencies
-        run: npm ci --no-audit
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
-        with:
-          # The role is set up via https://github.com/hello-nrfcloud/ci
-          # secrets.AWS_ACCOUNT_ID_CI is an organization secret
-          role-to-assume: |
-            arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_CI }}:role/${{ github.repository_owner }}-ci-${{ github.event.repository.name }}
-          # vars.AWS_REGION_CI is an organization variable
-          aws-region: ${{ vars.AWS_REGION_CI }}
-
-      - name: Build MQTT bridge container
-        id: build
-        run: |
-          TAG=$(./cli.sh build-container --pull mqtt-bridge)
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-
-      - name: Publish Docker image to repository registry
-        run: |
-          docker login -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }} ${{ env.REGISTRY }}
-          docker tag mqtt-bridge:${{ steps.build.outputs.tag }} ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ steps.build.outputs.tag }}
-          docker push ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ steps.build.outputs.tag }}
-
   e2e-tests:
     needs:
       - http-api-mock
       - unit-tests
       - stack-name
-      - mqtt-bridge-container
 
     runs-on: ubuntu-26.04
 
@@ -184,7 +128,6 @@ jobs:
 
     env:
       STACK_NAME: ${{ needs.stack-name.outputs.stackName }}
-      MQTT_BRIDGE_CONTAINER_TAG: ${{ needs.mqtt-bridge-container.outputs.tag }}
       HTTP_API_MOCK_RESPONSES_TABLE_NAME:
         ${{ needs.http-api-mock.outputs.responsesTableName }}
       HTTP_API_MOCK_REQUESTS_TABLE_NAME:
@@ -223,11 +166,13 @@ jobs:
           # vars.AWS_REGION_CI is an organization variable
           aws-region: ${{ vars.AWS_REGION_CI }}
 
-      # During e2e test the MQTT bridge will connect to the AWS IoT broker
-      - name: Fake nRF Cloud account device
+      # During e2e test the health check device connects to the AWS IoT broker
+      - name: Fake nRF Cloud account
         run: |
-          ./cli.sh fake-nrfcloud-account-device
+          ./cli.sh fake-nrfcloud-account
           ./cli.sh create-fake-nrfcloud-health-check-device
+          ./cli.sh configure-message-routing token
+          ./cli.sh configure-message-routing secret
 
       - name: Use HTTP API mock
         run: |
@@ -287,13 +232,11 @@ jobs:
         run: |
           gh workflow run cleanup.yaml --ref ${{ github.ref_name }} \
             -F stackName=${{ env.STACK_NAME }} \
-            -F mqtt_bridge_tag=${{ needs.mqtt-bridge-container.outputs.tag }} \
             -F http_api_mock_stack_name=${{ needs.http-api-mock.outputs.stackName }}
 
   release:
     needs:
       - e2e-tests
-      - mqtt-bridge-container
 
     runs-on: ubuntu-26.04
 
@@ -330,33 +273,10 @@ jobs:
           VERSION=`git describe --abbrev=0 --tags --always | tr -d '\n'`
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Log in to the Container registry
-        if: github.ref == 'refs/heads/saga'
-        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: docker image ls
-
-      # The Docker images that were used successfully in this test run are shared
-      # on the projects' container registry. The deploy workflow will pull them and
-      # use copy them to the product instance's container registry.
-      # This ensures that exactly the container that was verified to work is used
-      # in production.
-      - name: Tag docker images with release version
-        if: github.ref == 'refs/heads/saga'
-        run: |
-          docker pull ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ needs.mqtt-bridge-container.outputs.tag }}
-          docker tag ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ needs.mqtt-bridge-container.outputs.tag }} ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ steps.version.outputs.version }}
-          docker push ${{ env.REGISTRY }}/${{ github.repository }}/mqtt-bridge:${{ steps.version.outputs.version }}
-
       - name: Trigger deployment workflow
         if: steps.semantic-release.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh workflow run deploy.yaml \
-            -F ref=${{ needs.e2e-tests.outputs.ref }} \
-            -F mqtt_bridge_tag=${{ needs.mqtt-bridge-container.outputs.tag }}
+            -F ref=${{ needs.e2e-tests.outputs.ref }}

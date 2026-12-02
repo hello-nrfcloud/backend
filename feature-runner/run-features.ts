@@ -1,6 +1,5 @@
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { IoTDataPlaneClient } from '@aws-sdk/client-iot-data-plane'
 import { SSMClient } from '@aws-sdk/client-ssm'
 import { runFolder } from '@bifravst/bdd-markdown'
 import { stackOutput } from '@bifravst/cloudformation-helpers'
@@ -16,13 +15,14 @@ import {
 } from '@hello.nrfcloud.com/bdd-markdown-steps/random'
 import { steps as RESTSteps } from '@hello.nrfcloud.com/bdd-markdown-steps/REST'
 import { steps as storageSteps } from '@hello.nrfcloud.com/bdd-markdown-steps/storage'
-import { getSettings as getNRFCloudSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
 import path from 'node:path'
 import type { StackOutputs as BackendStackOutputs } from '../cdk/BackendStack.ts'
 import { STACK_NAME } from '../cdk/stackConfig.ts'
-import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
+import { getMessageRoutingSettings } from '../settings/messageRouting.ts'
+import { getDeviceConnectionSettings } from '../settings/nrfCloud.ts'
 import { steps as CoAPDeviceSteps } from './steps/device/CoAP.ts'
+import { deliverToMessageRouting } from './steps/device/messageRouting.ts'
 import { steps as MQTTDeviceSteps } from './steps/device/MQTT.ts'
 import { steps as deviceRegistrySteps } from './steps/device/registry.ts'
 import { steps as jwtSteps } from './steps/jwt.ts'
@@ -36,7 +36,6 @@ const { responsesTableName, requestsTableName, httpApiMockURL } = fromEnv({
 })(process.env)
 
 const ssm = new SSMClient({})
-const iotData = new IoTDataPlaneClient({})
 const db = new DynamoDBClient({})
 
 /**
@@ -50,11 +49,15 @@ const backendConfig = await stackOutput(
 	new CloudFormationClient({}),
 )<BackendStackOutputs>(STACK_NAME)
 
-const nRFCloudSettings = await getNRFCloudSettings({
+const nRFCloudSettings = await getDeviceConnectionSettings({
 	ssm,
 	stackName: STACK_NAME,
-	account: NRF_CLOUD_ACCOUNT,
-})()
+})
+
+const deliver = deliverToMessageRouting({
+	url: new URL(backendConfig.messageRoutingURL),
+	...(await getMessageRoutingSettings({ ssm, stackName: STACK_NAME })),
+})
 
 const print = (arg: unknown) =>
 	typeof arg === 'object' ? JSON.stringify(arg) : arg
@@ -116,8 +119,13 @@ runner
 			devicesTable: backendConfig.devicesTableName,
 		}),
 	)
-	.addStepRunners(...CoAPDeviceSteps({ iotData }))
-	.addStepRunners(...MQTTDeviceSteps({ nRFCloudSettings }))
+	.addStepRunners(...CoAPDeviceSteps({ deliver }))
+	.addStepRunners(
+		...MQTTDeviceSteps({
+			deliver,
+			mqttTopicPrefix: nRFCloudSettings.mqttTopicPrefix,
+		}),
+	)
 	.addStepRunners(
 		...mocknRFCloudSteps({
 			db,

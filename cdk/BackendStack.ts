@@ -1,4 +1,3 @@
-import { repositoryName } from '@bifravst/aws-cdk-ecr-helpers/repository'
 import {
 	BaseLayerVersion,
 	LambdaSource,
@@ -8,15 +7,10 @@ import { LwM2MObjectID } from '@hello.nrfcloud.com/proto-map/lwm2m'
 import type { App } from 'aws-cdk-lib'
 import {
 	CfnOutput,
-	aws_ecr as ECR,
-	aws_ecs as ECS,
 	aws_lambda as Lambda,
 	Stack,
 	type Environment,
 } from 'aws-cdk-lib'
-import { ContainerRepositoryId } from '../aws/ecr.ts'
-import { type CAFiles } from '../bridge/caLocation.ts'
-import type { CertificateFiles } from '../bridge/mqttBridgeCertificateLocation.ts'
 import type { BackendLambdas } from './packBackendLambdas.ts'
 import { API } from './resources/API.ts'
 import {
@@ -36,9 +30,9 @@ import { MultiBundleFOTAFlow } from './resources/FOTA/MultiBundleFlow.ts'
 import { Feedback } from './resources/Feedback.ts'
 import { HealthCheckCoAP } from './resources/HealthCheckCoAP.ts'
 import { HealthCheckMqtt } from './resources/HealthCheckMqtt.ts'
-import { Integration } from './resources/Integration.ts'
 import { LwM2MObjectsHistory } from './resources/LwM2MObjectsHistory.ts'
 import { MemfaultReboots } from './resources/MemfaultReboots.ts'
+import { MessageRouting } from './resources/MessageRouting.ts'
 import { Monitoring } from './resources/Monitoring.ts'
 import { SenMLImportLogs } from './resources/SenMLImportLogs.ts'
 import { CoAPSenMLtoLwM2M } from './resources/SenMLtoLwM2M.ts'
@@ -59,10 +53,6 @@ export class BackendStack extends Stack {
 			healthCheckLayer,
 			cdkLayer,
 			jwtLayer,
-			iotEndpoint,
-			mqttBridgeCertificate,
-			caCertificate,
-			mqttBridgeContainerTag,
 			repository,
 			gitHubOICDProviderArn,
 			env,
@@ -73,10 +63,6 @@ export class BackendStack extends Stack {
 			healthCheckLayer: PackedLayer
 			cdkLayer: PackedLayer
 			jwtLayer: PackedLayer
-			iotEndpoint: string
-			mqttBridgeCertificate: CertificateFiles
-			caCertificate: CAFiles
-			mqttBridgeContainerTag: string
 			gitHubOICDProviderArn: string
 			repository: {
 				owner: string
@@ -183,21 +169,9 @@ export class BackendStack extends Stack {
 			})
 		}
 
-		new Integration(this, {
-			iotEndpoint,
-			mqttBridgeCertificate,
-			caCertificate,
-			bridgeImage: ECS.ContainerImage.fromEcrRepository(
-				ECR.Repository.fromRepositoryName(
-					this,
-					'mqtt-bridge-ecr',
-					repositoryName({
-						stackName: Stack.of(this).stackName,
-						id: ContainerRepositoryId.MQTTBridge,
-					}),
-				),
-				mqttBridgeContainerTag,
-			),
+		const messageRouting = new MessageRouting(this, {
+			lambdaSources,
+			layers: [baseLayerVersion.layerVersion],
 		})
 
 		const healthCheckMqtt = new HealthCheckMqtt(this, {
@@ -366,6 +340,7 @@ export class BackendStack extends Stack {
 				websocketAPI.authorizerFn.logGroup,
 				websocketAPI.publishToWebsocketClientsFn.logGroup,
 				kpis.fn.logGroup,
+				messageRouting.fn.logGroup,
 				updateDevice.hideDataBeforeFn.logGroup,
 			],
 		})
@@ -397,6 +372,12 @@ export class BackendStack extends Stack {
 			description: 'Last seen table name',
 			value: lastSeen.table.tableName,
 		})
+		new CfnOutput(this, 'messageRoutingURL', {
+			exportName: `${this.stackName}:messageRoutingURL`,
+			description:
+				'The URL to configure as the destination in the nRF Cloud Message Routing Service',
+			value: messageRouting.url.url,
+		})
 		new CfnOutput(this, 'cdRoleArn', {
 			exportName: `${this.stackName}:cdRoleArn`,
 			description: 'Role ARN to use in the deploy GitHub Actions Workflow',
@@ -411,8 +392,7 @@ export type StackOutputs = {
 	lastSeenTableName: string
 	devicesTableFingerprintIndexName: string
 	lwm2mObjectHistoryTableInfo: string
-	bridgePolicyName: string
-	bridgeCertificatePEM: string
+	messageRoutingURL: string
 	cdRoleArn: string
 	APIURL: string
 }

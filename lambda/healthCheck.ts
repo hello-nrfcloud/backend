@@ -7,10 +7,6 @@ import { logger } from '@hello.nrfcloud.com/lambda-helpers/logger'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import {
-	getSettings as getNRFCloudSettings,
-	type Settings as NrfCloudSettings,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
-import {
 	LwM2MObjectID,
 	type BatteryAndPower_14202,
 } from '@hello.nrfcloud.com/proto-map/lwm2m'
@@ -19,8 +15,11 @@ import middy from '@middy/core'
 import mqtt from 'mqtt'
 import assert from 'node:assert'
 import { registerDevice } from '../devices/registerDevice.ts'
-import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
 import { getSettings as getHealthCheckSettings } from '../settings/health-check/device.ts'
+import {
+	getDeviceConnectionSettings,
+	type DeviceConnectionSettings as NrfCloudSettings,
+} from '../settings/nrfCloud.ts'
 import {
 	ValidateResponse,
 	checkMessageFromWebsocket,
@@ -61,11 +60,10 @@ const amazonRootCA1 =
 	'rqXRfboQnoZsG4q5WTP468SQvvG5\n' +
 	'-----END CERTIFICATE-----\n'
 
-const nrfCloudSettings = await getNRFCloudSettings({
+const nrfCloudSettings = await getDeviceConnectionSettings({
 	ssm,
 	stackName,
-	account: NRF_CLOUD_ACCOUNT,
-})()
+})
 
 const healthCheckSettings = await getHealthCheckSettings({
 	ssm,

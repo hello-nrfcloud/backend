@@ -1,20 +1,20 @@
-import type { IoTDataPlaneClient } from '@aws-sdk/client-iot-data-plane'
-import {
-	PayloadFormatIndicator,
-	PublishCommand,
-} from '@aws-sdk/client-iot-data-plane'
 import {
 	codeBlockOrThrow,
 	regExpMatchedStep,
 	type StepRunner,
 } from '@bifravst/bdd-markdown'
 import { Type } from '@sinclair/typebox'
+import type { deliverToMessageRouting } from './messageRouting.ts'
 import { encode } from './senmlCbor.ts'
 
+/**
+ * Emulates a device sending a message to nRF Cloud via CoAP, which is then
+ * forwarded by the nRF Cloud Message Routing Service.
+ */
 export const steps = ({
-	iotData,
+	deliver,
 }: {
-	iotData: IoTDataPlaneClient
+	deliver: ReturnType<typeof deliverToMessageRouting>
 }): StepRunner<Record<string, string>>[] => [
 	regExpMatchedStep(
 		{
@@ -30,22 +30,15 @@ export const steps = ({
 		},
 		async ({ match: { id, resource, method }, log: { progress }, step }) => {
 			const message = JSON.parse(codeBlockOrThrow(step).code)
-
 			progress(`Device id ${id} ${method}s to ${resource}`)
-			// The message bridge receives messages from nRF Cloud and publishes them under the data/ topic
-			const mqttTopic = `data/m/d/${id}${resource.replace(/^\/msg/, '')}`
-			const payload = JSON.stringify({
-				data: encode(message).toString('base64'),
+			await deliver({
+				deviceId: id,
+				coapRequestUrl: `${method} ${resource}`,
+				message: {
+					request: { body: encode(message).toString('base64') },
+					response: {},
+				},
 			})
-			progress('publishing', message, mqttTopic, payload)
-			await iotData.send(
-				new PublishCommand({
-					topic: mqttTopic,
-					contentType: 'application/json',
-					payloadFormatIndicator: PayloadFormatIndicator.UTF8_DATA,
-					payload,
-				}),
-			)
 		},
 	),
 ]

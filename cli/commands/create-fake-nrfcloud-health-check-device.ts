@@ -37,7 +37,7 @@ export const createFakeNrfCloudHealthCheckDevice = ({
 			)
 		).Parameter?.Value
 		if (tenantId === undefined) {
-			throw new Error(`${STACK_NAME} has no fake nRF Cloud Account device`)
+			throw new Error(`${STACK_NAME} has no fake nRF Cloud account`)
 		}
 
 		const policyName = `fake-nrfcloud-account-device-policy-${tenantId}`
