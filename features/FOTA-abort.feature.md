@@ -34,59 +34,57 @@ Cloud
 
 ```json
 {
-  "items": [
-    {
-      "id": "${fingerprint_deviceId}",
-      "$meta": {
-        "createdAt": "${$fromMillis($millis())}",
-        "updatedAt": "${$fromMillis($millis())}"
+  "reported": {
+    "device": {
+      "deviceInfo": {
+        "appVersion": "2.0.0",
+        "modemFirmware": "mfw_nrf91x1_2.0.1",
+        "imei": "355025930003908",
+        "board": "thingy91x",
+        "hwVer": "nRF9151 LACA ADA"
       },
-      "state": {
-        "reported": {
-          "device": {
-            "deviceInfo": {
-              "appVersion": "2.0.0",
-              "modemFirmware": "mfw_nrf91x1_2.0.1",
-              "imei": "355025930003908",
-              "board": "thingy91x",
-              "hwVer": "nRF9151 LACA ADA"
-            },
-            "serviceInfo": {
-              "fota_v2": ["BOOT", "MODEM", "APP"]
-            }
-          }
-        },
-        "metadata": {
-          "reported": {
-            "device": {
-              "deviceInfo": {
-                "appVersion": { "timestamp": 1716801888 },
-                "modemFirmware": { "timestamp": 1716801888 },
-                "imei": { "timestamp": 1716801888 },
-                "board": { "timestamp": 1716801888 },
-                "hwVer": { "timestamp": 1716801888 }
-              },
-              "serviceInfo": {
-                "fota_v2": [
-                  {
-                    "timestamp": 1717409966
-                  },
-                  {
-                    "timestamp": 1717409966
-                  },
-                  {
-                    "timestamp": 1717409966
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "version": 8835
+      "serviceInfo": {
+        "fota_v2": ["BOOT", "MODEM", "APP"]
       }
     }
-  ],
-  "total": 1
+  },
+  "metadata": {
+    "reported": {
+      "device": {
+        "deviceInfo": {
+          "appVersion": {
+            "timestamp": 1716801888
+          },
+          "modemFirmware": {
+            "timestamp": 1716801888
+          },
+          "imei": {
+            "timestamp": 1716801888
+          },
+          "board": {
+            "timestamp": 1716801888
+          },
+          "hwVer": {
+            "timestamp": 1716801888
+          }
+        },
+        "serviceInfo": {
+          "fota_v2": [
+            {
+              "timestamp": 1717409966
+            },
+            {
+              "timestamp": 1717409966
+            },
+            {
+              "timestamp": 1717409966
+            }
+          ]
+        }
+      }
+    }
+  },
+  "version": 8835
 }
 ```
 
