@@ -42,8 +42,8 @@ This repo
 
 ### Run once
 
-Configure the nRF Cloud project, the MQTT bridge, and create the device used
-for the health checks.
+Configure the nRF Cloud project, the MQTT bridge, and create the device used for
+the health checks.
 
 The backend uses the project-scoped nRF Cloud API
 (`/v1/organizations/<organization>/projects/<project>/...`), which authenticates
@@ -54,9 +54,9 @@ using an
 The slugs are shown in _Project Settings > General_.
 
 The legacy API key is still needed for FOTA, which has not been migrated yet
-(see [#1914](https://github.com/hello-nrfcloud/backend/issues/1914)), and for the
-MQTT bridge: `initialize-nrfcloud-account` creates the account device the bridge
-uses to connect to nRF Cloud.
+(see [#1914](https://github.com/hello-nrfcloud/backend/issues/1914)), and for
+the MQTT bridge: `initialize-nrfcloud-account` creates the account device the
+bridge uses to connect to nRF Cloud.
 
 ```bash
 ./cli.sh configure-nrfcloud-account organizationAuthToken <Organization Auth Token> # e.g. oat_...

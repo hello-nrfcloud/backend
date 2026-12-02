@@ -30,8 +30,8 @@ import { randomUUID } from 'node:crypto'
 import { getIoTEndpoint } from '../../aws/getIoTEndpoint.ts'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
 import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
-import { isString } from '../../util/isString.ts'
 import { putMQTTSettings } from '../../settings/nrfCloud.ts'
+import { isString } from '../../util/isString.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const createFakeNrfCloudAccountDeviceCredentials = ({
