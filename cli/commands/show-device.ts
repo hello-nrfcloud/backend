@@ -1,6 +1,6 @@
 import { type DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { getDeviceState } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
+import { getDevice } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import chalk from 'chalk'
 import { table } from 'table'
 import { getDeviceByFingerprint } from '../../devices/getDeviceByFingerprint.ts'
@@ -52,7 +52,13 @@ export const showDeviceCommand = ({
 
 		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
-		const maybeState = await getDeviceState(api)(device.id)
+		// The device state no longer contains the connection status, use last_seen instead
+		const maybeNRFCloudDevice = await getDevice(api)(device.id)
+		const lastSeen =
+			'result' in maybeNRFCloudDevice &&
+			typeof maybeNRFCloudDevice.result.last_seen === 'string'
+				? new Date(maybeNRFCloudDevice.result.last_seen)
+				: undefined
 
 		console.log(
 			table([
@@ -61,18 +67,17 @@ export const showDeviceCommand = ({
 					'Device ID',
 					'Model',
 					'nRF Cloud',
-					'Connected',
+					'Last seen',
 					'Project',
 				],
 				[
 					chalk.green(device.fingerprint),
 					chalk.blue(device.id),
 					chalk.magenta(device.model),
-					'result' in maybeState ? chalk.green('✅') : chalk.red('⚠️'),
-					'result' in maybeState &&
-					maybeState.result.reported?.connection?.status === 'connected'
-						? chalk.green('Yes')
-						: chalk.red('No'),
+					'result' in maybeNRFCloudDevice ? chalk.green('✅') : chalk.red('⚠️'),
+					lastSeen !== undefined
+						? chalk.green(lastSeen.toISOString())
+						: chalk.red('-'),
 					`${chalk.cyanBright(api.projectSlug)} ${chalk.cyan.dim(
 						api.organizationSlug,
 					)}`,
