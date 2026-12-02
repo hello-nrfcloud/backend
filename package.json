@@ -82,7 +82,7 @@
     "husky": "9.1.7",
     "jsonata": "2.3.0",
     "lint-staged": "17.6.3",
-    "nock": "15.0.6",
+    "nock": "15.0.7",
     "semver": "7.8.6",
     "tsmatchers": "6.0.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
