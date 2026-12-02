@@ -28,7 +28,7 @@ const ssm = new SSMClient({})
 const iotData = new IoTDataPlaneClient({})
 
 let verifierPromise: Promise<ReturnType<typeof verifyRequest>> | undefined
-const getVerifier = (): Promise<ReturnType<typeof verifyRequest>> => {
+const getVerifier = async (): Promise<ReturnType<typeof verifyRequest>> => {
 	verifierPromise ??= getMessageRoutingSettings({ ssm, stackName })
 		.then(verifyRequest)
 		.catch((error: unknown) => {
