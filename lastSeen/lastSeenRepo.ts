@@ -93,6 +93,11 @@ export const lastSeenRepo = (
 					items.push(...(res.Responses?.[TableName] ?? []))
 					Keys = res.UnprocessedKeys?.[TableName]?.Keys
 				}
+				// Do not report devices as never seen when their record was not read
+				if ((Keys?.length ?? 0) > 0)
+					throw new Error(
+						`Failed to read the last seen time of ${Keys?.length} devices.`,
+					)
 			}
 			const results = items.map((Item) => unmarshall(Item))
 			return deviceIds.reduce((result, id) => {
