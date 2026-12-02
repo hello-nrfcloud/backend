@@ -14,7 +14,6 @@ import type {
 	LambdaFunctionURLEvent,
 	LambdaFunctionURLResult,
 } from 'aws-lambda'
-import { once } from 'lodash-es'
 import { getMessageRoutingSettings } from '../../settings/messageRouting.ts'
 import { toIoTMessages, type MessageRoutingEnvelope } from './toIoTMessages.ts'
 import { verifyRequest } from './verifyRequest.ts'
@@ -28,9 +27,16 @@ const { track, metrics } = metricsForComponent('messageRouting')
 const ssm = new SSMClient({})
 const iotData = new IoTDataPlaneClient({})
 
-const getVerifier = once(async () =>
-	verifyRequest(await getMessageRoutingSettings({ ssm, stackName })),
-)
+let verifierPromise: Promise<ReturnType<typeof verifyRequest>> | undefined
+const getVerifier = (): Promise<ReturnType<typeof verifyRequest>> => {
+	verifierPromise ??= getMessageRoutingSettings({ ssm, stackName })
+		.then(verifyRequest)
+		.catch((error: unknown) => {
+			verifierPromise = undefined
+			throw error
+		})
+	return verifierPromise
+}
 
 const respond = (
 	statusCode: number,
