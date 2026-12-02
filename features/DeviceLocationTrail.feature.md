@@ -1,5 +1,6 @@
 ---
 exampleContext:
+  nRFCloudProject: organizations/nordic-semiconductor-asa/projects/hello-nrfcloud-com
   trailDevice: 92b.y7i24q
   trailDevice_deviceId: oob-352656108602296
   ts: 1694503339523

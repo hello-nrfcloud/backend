@@ -1,5 +1,6 @@
 ---
 exampleContext:
+  nRFCloudProject: organizations/nordic-semiconductor-asa/projects/hello-nrfcloud-com
   fingerprint: 92b.y7i24q
   fingerprint_deviceId: oob-352656108602296
   APIURL: https://api.hello.nordicsemi.cloud
