@@ -200,7 +200,7 @@ const h = async (): Promise<void> => {
 				// Convert parts written by the nRF Cloud library in the firmware to LwM2M objects
 				const lwm2mObjects = nrfCloudShadowToObjects({
 					reported: deviceShadow.state.reported,
-					metadata: deviceShadow.state.metadata ?? {},
+					metadata: deviceShadow.state.metadata,
 				})
 				log.debug('deviceShadow', deviceShadow)
 				log.debug('nrfCloudShadow', lwm2mObjects)

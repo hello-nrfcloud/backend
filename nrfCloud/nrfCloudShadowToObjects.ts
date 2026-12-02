@@ -16,17 +16,20 @@ export const nrfCloudShadowToObjects = ({
 	metadata,
 }: {
 	reported?: Record<string, any>
-	metadata: Record<string, any>
+	/**
+	 * Timestamps of the reported properties. May be missing or incomplete.
+	 */
+	metadata?: Record<string, any>
 }): Array<LwM2MObjectInstance> => {
 	const objects: Array<LwM2MObjectInstance> = []
 	if (reported === undefined) return []
 
 	if ('deviceInfo' in (reported.device ?? {})) {
 		const timestamps = [
-			metadata.reported.device.deviceInfo.imei?.timestamp,
-			metadata.reported.device.deviceInfo.modemFirmware?.timestamp,
-			metadata.reported.device.deviceInfo.appVersion?.timestamp,
-			metadata.reported.device.deviceInfo.board?.timestamp,
+			metadata?.reported?.device?.deviceInfo?.imei?.timestamp,
+			metadata?.reported?.device?.deviceInfo?.modemFirmware?.timestamp,
+			metadata?.reported?.device?.deviceInfo?.appVersion?.timestamp,
+			metadata?.reported?.device?.deviceInfo?.board?.timestamp,
 		]
 		const d = {
 			ObjectID: LwM2MObjectID.DeviceInformation_14204,
@@ -45,7 +48,7 @@ export const nrfCloudShadowToObjects = ({
 		if ('simInfo' in reported.device) {
 			// SIM ICCID
 			d.Resources[1] = reported.device.simInfo.iccid
-			timestamps.push(metadata.reported.device.simInfo.iccid?.timestamp)
+			timestamps.push(metadata?.reported?.device?.simInfo?.iccid?.timestamp)
 		}
 		d.Resources[99] = max(timestamps)
 		objects.push(d)
@@ -74,12 +77,12 @@ export const nrfCloudShadowToObjects = ({
 				11: reported.device.networkInfo.eest,
 				// Timestamp
 				99: max([
-					metadata.reported.device.networkInfo.ipAddress?.timestamp,
-					metadata.reported.device.networkInfo.band?.timestamp,
-					metadata.reported.device.networkInfo.areaCode?.timestamp,
-					metadata.reported.device.networkInfo.cellID?.timestamp,
-					metadata.reported.device.networkInfo.mccmnc?.timestamp,
-					metadata.reported.device.networkInfo.ipAddress?.timestamp,
+					metadata?.reported?.device?.networkInfo?.ipAddress?.timestamp,
+					metadata?.reported?.device?.networkInfo?.band?.timestamp,
+					metadata?.reported?.device?.networkInfo?.areaCode?.timestamp,
+					metadata?.reported?.device?.networkInfo?.cellID?.timestamp,
+					metadata?.reported?.device?.networkInfo?.mccmnc?.timestamp,
+					metadata?.reported?.device?.networkInfo?.ipAddress?.timestamp,
 				]),
 			},
 		}
@@ -98,7 +101,7 @@ export const nrfCloudShadowToObjects = ({
 				// Timestamp
 				99: max(
 					(
-						(metadata.reported.device.serviceInfo.fota_v2 ?? []) as Array<{
+						(metadata?.reported?.device?.serviceInfo?.fota_v2 ?? []) as Array<{
 							timestamp: number
 						}>
 					)?.map(({ timestamp }) => timestamp),

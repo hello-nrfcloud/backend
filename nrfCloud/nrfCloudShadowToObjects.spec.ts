@@ -154,4 +154,21 @@ void describe('nrfCloudShadowToObjects()', () => {
 			}),
 			[deviceInfo, connectionInfo, serviceInfo],
 		))
+
+	void it('should not throw if the metadata is missing or incomplete', () => {
+		const reported = {
+			device: {
+				deviceInfo: { imei: '352656100248049', appVersion: '2.0.0' },
+				networkInfo: { networkMode: 'LTE-M', mccmnc: '24201' },
+				serviceInfo: { fota_v2: ['MODEM', 'APP'] },
+			},
+		}
+		for (const metadata of [undefined, {}, { reported: { device: {} } }]) {
+			const objects = nrfCloudShadowToObjects({ reported, metadata })
+			assert.deepEqual(
+				objects.map(({ ObjectID }) => ObjectID),
+				[14204, 14203, 14401],
+			)
+		}
+	})
 })
