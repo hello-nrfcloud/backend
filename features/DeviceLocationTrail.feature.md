@@ -31,7 +31,7 @@ Given I store `$fromMillis(ts - ${deductMSFromTS})` into `pastTsISO`
 And I have a random UUIDv4 in `id`
 
 When this nRF Cloud API request is queued for a
-`GET /v1/location/history?deviceId=${trailDevice_deviceId}${query = null ? '' : query}`
+`GET /v1/${nRFCloudProject}/location/history?deviceId=${trailDevice_deviceId}${query = null ? '' : query}`
 request
 
 ```

@@ -1,10 +1,9 @@
 import type { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { devices as devicesApi } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { listDevices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { table } from 'table'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import { lastSeenRepo } from '../../lastSeen/lastSeenRepo.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { isNullOrUndefined } from '../../util/isNullOrUndefined.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
@@ -32,33 +31,27 @@ export const listDevicesCommand = ({
 			},
 		],
 		action: async ({ lastSeen }) => {
-			const { apiKey, apiEndpoint } = await getAPISettings({
-				ssm,
-				stackName,
-				account: NRF_CLOUD_ACCOUNT,
-			})()
+			const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
+			const list = listDevices(api)
 
-			const client = devicesApi({
-				endpoint: apiEndpoint,
-				apiKey,
-			})
-
-			const maybeDevices = await client.list()
-			if ('error' in maybeDevices) {
-				console.error(maybeDevices.error)
-				process.exit(1)
+			const ids: string[] = []
+			let page = 1
+			while (true) {
+				const maybeDevices = await list({ page, perPage: 100 })
+				if ('error' in maybeDevices) {
+					console.error(maybeDevices.error)
+					process.exit(1)
+				}
+				const { data, paging } = maybeDevices.result
+				ids.push(...data.map(({ device_serial }) => device_serial))
+				if (data.length === 0 || page >= (paging?.page_count ?? page)) break
+				page++
 			}
 
-			const devices = maybeDevices.result
-
-			console.log(devices.total, 'devices')
+			console.log(ids.length, 'devices')
 
 			const deviceLastSeen =
-				lastSeen === true
-					? await getLastSeen.getLastSeenBatch(
-							devices.items.map(({ id }) => id),
-						)
-					: {}
+				lastSeen === true ? await getLastSeen.getLastSeenBatch(ids) : {}
 
 			let i = 0
 			const header = ['#', 'ID']
@@ -66,7 +59,7 @@ export const listDevicesCommand = ({
 			const data = [
 				header,
 				...(await Promise.all(
-					devices.items.map(async ({ id }) => {
+					ids.map(async (id) => {
 						const data = [++i, id]
 						if (lastSeen === true) {
 							const lastSeen = deviceLastSeen[id]

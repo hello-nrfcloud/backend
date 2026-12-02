@@ -1,8 +1,7 @@
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { bulkOpsRequests } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { getBulkOpsRequest } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import chalk from 'chalk'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const getNRFCloudBulkOpsStatus = ({
@@ -14,16 +13,9 @@ export const getNRFCloudBulkOpsStatus = ({
 }): CommandDefinition => ({
 	command: 'get-nrfcloud-bulkops-status <bulkOpsId>',
 	action: async (bulkOpsId) => {
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
+		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
-		const maybeRequest = await bulkOpsRequests({
-			endpoint: apiEndpoint,
-			apiKey,
-		})(bulkOpsId)
+		const maybeRequest = await getBulkOpsRequest(api)(bulkOpsId)
 
 		if ('error' in maybeRequest) {
 			console.error(maybeRequest.error)
@@ -32,10 +24,7 @@ export const getNRFCloudBulkOpsStatus = ({
 
 		const { result: request } = maybeRequest
 
-		console.log(
-			chalk.blue(request.bulkOpsRequestId),
-			chalk.blueBright(request.status),
-		)
+		console.log(chalk.blue(bulkOpsId), chalk.blueBright(request.status))
 		console.log(JSON.stringify(request, null, 2))
 	},
 	help: 'Check the status of a bulk operation',

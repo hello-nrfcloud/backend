@@ -34,16 +34,13 @@ const notifyWebsocket = deviceLwM2MObjectUpdate(eventBus, EventBusName)
 
 const { track, metrics } = metricsForComponent('fetchLocationHistory')
 
-const { apiEndpoint, apiKey } = await getNRFCloudAPIConfig({
+const { location } = await getNRFCloudAPIConfig({
 	ssm,
 	stackName,
 })()
 
 const log = logger('fetchLocationHistory')
-const fetcher = getLocationHistory(
-	{ endpoint: apiEndpoint, apiKey },
-	loggingFetch({ track, log }),
-)
+const fetcher = getLocationHistory(location, loggingFetch({ track, log }))
 
 const updateShadow = updateLwM2MShadow(iotData)
 

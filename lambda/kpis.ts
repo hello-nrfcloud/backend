@@ -1,33 +1,25 @@
 import { MetricUnit } from '@aws-lambda-powertools/metrics'
 import { logMetrics } from '@aws-lambda-powertools/metrics/middleware'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { SSMClient } from '@aws-sdk/client-ssm'
 import { fromEnv } from '@bifravst/from-env'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
-import { getCurrentMonthlyCosts } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import middy from '@middy/core'
 import { dailyActiveDevices } from '../kpis/dailyActiveDevices.ts'
 import { dailyActiveFingerprints } from '../kpis/dailyActiveFingerprints.ts'
 import { totalFingerprintsUsed } from '../kpis/totalFingerprintsUsed.ts'
-import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
-import { getNRFCloudAPIConfig } from './nrfcloud/getNRFCloudAPIConfig.ts'
 
-const { lastSeenTableName, devicesTableName, stackName } = fromEnv({
+const { lastSeenTableName, devicesTableName } = fromEnv({
 	lastSeenTableName: 'LAST_SEEN_TABLE_NAME',
 	devicesTableName: 'DEVICES_TABLE_NAME',
-	stackName: 'STACK_NAME',
 })(process.env)
 
-const ssm = new SSMClient({})
 const db = new DynamoDBClient({})
 const getDailyActiveDevices = dailyActiveDevices(db, lastSeenTableName)
 const getDailyActiveFingerprints = dailyActiveFingerprints(db, devicesTableName)
 const getTotalFingerprintsUsed = totalFingerprintsUsed(db, devicesTableName)
 
 const { track, metrics } = metricsForComponent('KPIs')
-
-const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 const h = async () => {
 	// Make sure we are getting all data from yesterday,
@@ -53,25 +45,6 @@ const h = async () => {
 				track(`totalFingerprintsUsed:${model}`, MetricUnit.Count, count)
 			}
 		}),
-		// Current month's nRF Cloud costs
-		(async () => {
-			const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
-			const maybeCosts = await getCurrentMonthlyCosts({
-				apiKey,
-				endpoint: apiEndpoint,
-			})()
-			if ('error' in maybeCosts) {
-				console.error(maybeCosts.error)
-			} else {
-				const costs = maybeCosts.currentMonthTotalCost
-				console.log({ costs })
-				track(
-					`nrfCloudMonthlyCosts:${NRF_CLOUD_ACCOUNT}`,
-					MetricUnit.Count,
-					costs,
-				)
-			}
-		})(),
 	])
 }
 

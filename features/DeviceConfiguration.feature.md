@@ -20,7 +20,8 @@ Given I have the fingerprint for a `PCA20065` device in `fingerprint`
 ## Turn the LED on
 
 Given this nRF Cloud API request is queued for a
-`PATCH /v1/devices/${fingerprint_deviceId}/state` request
+`PATCH /v1/${nRFCloudProject}/long-range/devices/${fingerprint_deviceId}/state`
+request
 
 ```
 HTTP/1.1 202 Accepted
@@ -49,7 +50,7 @@ Then the status code of the last response should be `202`
 Soon the nRF Cloud API should have been called with
 
 ```
-PATCH /v1/devices/${fingerprint_deviceId}/state HTTP/1.1
+PATCH /v1/${nRFCloudProject}/long-range/devices/${fingerprint_deviceId}/state HTTP/1.1
 Content-Type: application/json
 
 {"desired":{"lwm2m":{"14240:1.0":{"0":{"0":255,"1":255,"2":255,"99":${$floor(ts/1000)}}}}}}

@@ -1,8 +1,7 @@
 import { type DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import type { SSMClient } from '@aws-sdk/client-ssm'
 import { inspectString } from '@hello.nrfcloud.com/certificate-helpers/inspect'
-import { devices as devicesApi } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { createDevices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import {
 	generateCode,
 	isFingerprint,
@@ -12,7 +11,7 @@ import { readFile } from 'node:fs/promises'
 import { getDeviceByFingerprint } from '../../devices/getDeviceByFingerprint.ts'
 import { isIMEI } from '../../devices/isIMEI.ts'
 import { registerDevice } from '../../devices/registerDevice.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const importDeviceCommand = ({
@@ -79,23 +78,12 @@ export const importDeviceCommand = ({
 			process.exit(1)
 		}
 
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
+		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
-		const client = devicesApi({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
-
-		const registration = await client.register([
+		const registration = await createDevices(api)([
 			{
 				deviceId,
-				subType: model.replace(/[^0-9a-z-]/gi, '-'),
-				tags: [model.replace(/[^0-9a-z-]/gi, ':')],
-				certPem: certPEM,
+				certificate: certPEM,
 			},
 		])
 
@@ -107,7 +95,7 @@ export const importDeviceCommand = ({
 		console.log(chalk.green(`Registered device with nRF Cloud`))
 		console.log(
 			chalk.yellow.dim(`Bulk ops ID:`),
-			chalk.yellow(registration.bulkOpsRequestId),
+			chalk.yellow(registration.result.bulkOpsRequestId),
 		)
 
 		if (reRegister === true) {

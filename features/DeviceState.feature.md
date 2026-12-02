@@ -17,112 +17,151 @@ And there is this device shadow data for `${fingerprint_deviceId}` in nRF Cloud
 
 ```json
 {
-  "items": [
-    {
-      "id": "${fingerprint_deviceId}",
-      "$meta": {
-        "createdAt": "${$fromMillis($millis())}",
-        "updatedAt": "${$fromMillis($millis())}"
-      },
-      "state": {
-        "desired": {
-          "lwm2m": {
-            "14240:1.0": {
-              "0": {
-                "0": 0,
-                "1": 162,
-                "2": 198,
-                "99": 1699197208
-              }
-            }
-          }
-        },
-        "reported": {
-          "lwm2m": {
-            "14240:1.0": {
-              "0": {
-                "0": 0,
-                "1": 162,
-                "2": 198,
-                "99": 1699197208
-              }
-            }
-          },
-          "device": {
-            "deviceInfo": {
-              "appVersion": "2.0.0-development",
-              "modemFirmware": "mfw_nrf91x1_2.0.1",
-              "batteryVoltage": 5101,
-              "imei": "355025930003908",
-              "board": "thingy91x",
-              "sdkVer": "v2.6.99-cs1-339-g5cc5862dad1e",
-              "appName": "N/A",
-              "zephyrVer": "v3.5.99-ncs1-7471-g25fbeabe9004",
-              "hwVer": "nRF9151 LACA ADA"
-            },
-            "networkInfo": {
-              "currentBand": 20,
-              "supportedBands": "(1,2,3,4,5,8,12,13,18,19,20,25,26,28,66,85)",
-              "areaCode": 33131,
-              "mccmnc": "24201",
-              "ipAddress": "10.108.72.99",
-              "ueMode": 2,
-              "cellID": 51297540,
-              "networkMode": "LTE-M GPS",
-              "rsrp": -107,
-              "eest": 7
-            },
-            "simInfo": {
-              "uiccMode": 0,
-              "iccid": "89470060200703359994",
-              "imsi": "242016000941158"
-            },
-            "connectionInfo": { "protocol": "CoAP", "method": "LTE" }
-          }
-        },
-        "metadata": {
-          "reported": {
-            "device": {
-              "deviceInfo": {
-                "modemFirmware": { "timestamp": 1716801888 },
-                "appVersion": { "timestamp": 1716801888 },
-                "batteryVoltage": { "timestamp": 1716801888 },
-                "imei": { "timestamp": 1716801888 },
-                "board": { "timestamp": 1716801888 },
-                "sdkVer": { "timestamp": 1716801888 },
-                "appName": { "timestamp": 1716801888 },
-                "zephyrVer": { "timestamp": 1716801888 },
-                "hwVer": { "timestamp": 1716801888 }
-              },
-              "networkInfo": {
-                "currentBand": { "timestamp": 1716801888 },
-                "supportedBands": { "timestamp": 1716801888 },
-                "areaCode": { "timestamp": 1716801888 },
-                "mccmnc": { "timestamp": 1716801888 },
-                "ipAddress": { "timestamp": 1716801888 },
-                "ueMode": { "timestamp": 1716801888 },
-                "cellID": { "timestamp": 1716801888 },
-                "networkMode": { "timestamp": 1716801888 },
-                "rsrp": { "timestamp": 1716801888 },
-                "eest": { "timestamp": 1716801888 }
-              },
-              "simInfo": {
-                "uiccMode": { "timestamp": 1716801888 },
-                "iccid": { "timestamp": 1716801888 },
-                "imsi": { "timestamp": 1716801888 }
-              },
-              "connectionInfo": {
-                "protocol": { "timestamp": 1716801888 },
-                "method": { "timestamp": 1716801888 }
-              }
-            }
-          }
-        },
-        "version": 8835
+  "desired": {
+    "lwm2m": {
+      "14240:1.0": {
+        "0": {
+          "0": 0,
+          "1": 162,
+          "2": 198,
+          "99": 1699197208
+        }
       }
     }
-  ],
-  "total": 1
+  },
+  "reported": {
+    "lwm2m": {
+      "14240:1.0": {
+        "0": {
+          "0": 0,
+          "1": 162,
+          "2": 198,
+          "99": 1699197208
+        }
+      }
+    },
+    "device": {
+      "deviceInfo": {
+        "appVersion": "2.0.0-development",
+        "modemFirmware": "mfw_nrf91x1_2.0.1",
+        "batteryVoltage": 5101,
+        "imei": "355025930003908",
+        "board": "thingy91x",
+        "sdkVer": "v2.6.99-cs1-339-g5cc5862dad1e",
+        "appName": "N/A",
+        "zephyrVer": "v3.5.99-ncs1-7471-g25fbeabe9004",
+        "hwVer": "nRF9151 LACA ADA"
+      },
+      "networkInfo": {
+        "currentBand": 20,
+        "supportedBands": "(1,2,3,4,5,8,12,13,18,19,20,25,26,28,66,85)",
+        "areaCode": 33131,
+        "mccmnc": "24201",
+        "ipAddress": "10.108.72.99",
+        "ueMode": 2,
+        "cellID": 51297540,
+        "networkMode": "LTE-M GPS",
+        "rsrp": -107,
+        "eest": 7
+      },
+      "simInfo": {
+        "uiccMode": 0,
+        "iccid": "89470060200703359994",
+        "imsi": "242016000941158"
+      },
+      "connectionInfo": {
+        "protocol": "CoAP",
+        "method": "LTE"
+      }
+    }
+  },
+  "metadata": {
+    "reported": {
+      "device": {
+        "deviceInfo": {
+          "modemFirmware": {
+            "timestamp": 1716801888
+          },
+          "appVersion": {
+            "timestamp": 1716801888
+          },
+          "batteryVoltage": {
+            "timestamp": 1716801888
+          },
+          "imei": {
+            "timestamp": 1716801888
+          },
+          "board": {
+            "timestamp": 1716801888
+          },
+          "sdkVer": {
+            "timestamp": 1716801888
+          },
+          "appName": {
+            "timestamp": 1716801888
+          },
+          "zephyrVer": {
+            "timestamp": 1716801888
+          },
+          "hwVer": {
+            "timestamp": 1716801888
+          }
+        },
+        "networkInfo": {
+          "currentBand": {
+            "timestamp": 1716801888
+          },
+          "supportedBands": {
+            "timestamp": 1716801888
+          },
+          "areaCode": {
+            "timestamp": 1716801888
+          },
+          "mccmnc": {
+            "timestamp": 1716801888
+          },
+          "ipAddress": {
+            "timestamp": 1716801888
+          },
+          "ueMode": {
+            "timestamp": 1716801888
+          },
+          "cellID": {
+            "timestamp": 1716801888
+          },
+          "networkMode": {
+            "timestamp": 1716801888
+          },
+          "rsrp": {
+            "timestamp": 1716801888
+          },
+          "eest": {
+            "timestamp": 1716801888
+          }
+        },
+        "simInfo": {
+          "uiccMode": {
+            "timestamp": 1716801888
+          },
+          "iccid": {
+            "timestamp": 1716801888
+          },
+          "imsi": {
+            "timestamp": 1716801888
+          }
+        },
+        "connectionInfo": {
+          "protocol": {
+            "timestamp": 1716801888
+          },
+          "method": {
+            "timestamp": 1716801888
+          }
+        }
+      }
+    }
+  },
+  "version": 8835
 }
 ```
 

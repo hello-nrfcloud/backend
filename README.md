@@ -42,12 +42,27 @@ This repo
 
 ### Run once
 
-To setup MQTT bridge, you have to run the below command to generate a
-certificate used by MQTT broker to connect nRF Cloud under your account. So, you
-need to prepare nRF Cloud API key.
+Configure the nRF Cloud project, the MQTT bridge, and create the device used
+for the health checks.
+
+The backend uses the project-scoped nRF Cloud API
+(`/v1/organizations/<organization>/projects/<project>/...`), which authenticates
+using an
+[Organization Auth Token](https://docs.memfault.com/docs/platform/organization-auth-tokens)
+(see the
+[transition guide](https://docs.memfault.com/docs/nrfcloud/transition-guide)).
+The slugs are shown in _Project Settings > General_.
+
+The legacy API key is still needed for FOTA, which has not been migrated yet
+(see [#1914](https://github.com/hello-nrfcloud/backend/issues/1914)), and for the
+MQTT bridge: `initialize-nrfcloud-account` creates the account device the bridge
+uses to connect to nRF Cloud.
 
 ```bash
-./cli.sh configure-nrfcloud-account apiKey <API key>
+./cli.sh configure-nrfcloud-account organizationAuthToken <Organization Auth Token> # e.g. oat_...
+./cli.sh configure-nrfcloud-account organizationSlug <organization slug>
+./cli.sh configure-nrfcloud-account projectSlug <project slug>
+./cli.sh configure-nrfcloud-account apiKey <API key> # legacy API key, used for FOTA and the MQTT bridge
 ./cli.sh initialize-nrfcloud-account
 ./cli.sh create-health-check-device
 ```

@@ -232,6 +232,10 @@ jobs:
       - name: Use HTTP API mock
         run: |
           ./cli.sh configure-nrfcloud-account apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
+          ./cli.sh configure-nrfcloud-account locationApiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
+          ./cli.sh configure-nrfcloud-account organizationAuthToken oat_nRFCloud
+          ./cli.sh configure-nrfcloud-account organizationSlug nordic-semiconductor-asa
+          ./cli.sh configure-nrfcloud-account projectSlug hello-nrfcloud-com
           ./cli.sh configure-nrfcloud-account apiKey apiKey_Nordic
           ./cli.sh configure-feedback webhookURL ${{ env.HTTP_API_MOCK_API_URL }}webhook.office.com/
           ./cli.sh configure-memfault apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.memfault.com/

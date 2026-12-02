@@ -11,14 +11,17 @@ import { fromEnv } from '@bifravst/from-env'
 import { logger } from '@hello.nrfcloud.com/lambda-helpers/logger'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
-import { getDeviceShadow } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
+import {
+	getDeviceState,
+	type DeviceStateType,
+} from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { validate, validators } from '@hello.nrfcloud.com/proto-map/lwm2m'
 import {
 	objectsToShadow,
 	type LwM2MShadow,
 } from '@hello.nrfcloud.com/proto-map/lwm2m/aws'
 import middy from '@middy/core'
-import { chunk, uniqBy } from 'lodash-es'
+import { uniqBy } from 'lodash-es'
 import pLimit from 'p-limit'
 import { shadowDiff } from '../historicalData/shadowDiff.ts'
 import { nrfCloudShadowToObjects } from '../nrfCloud/nrfCloudShadowToObjects.ts'
@@ -57,18 +60,12 @@ const connectionsRepo = connectionsRepository(
 const ssm = new SSMClient({})
 const iot = new IoTDataPlaneClient({})
 
-const { apiKey, apiEndpoint } = await getNRFCloudAPIConfig({
+const { api } = await getNRFCloudAPIConfig({
 	ssm,
 	stackName,
 })()
 
-const deviceShadow = getDeviceShadow(
-	{
-		endpoint: apiEndpoint,
-		apiKey,
-	},
-	loggingFetch({ track, log }),
-)
+const getState = getDeviceState(api, loggingFetch({ track, log }))
 
 const healthCheckClientId = (await getHealthCheckSettings({ ssm, stackName }))
 	?.healthCheckClientId
@@ -127,41 +124,35 @@ const h = async (): Promise<void> => {
 			{} as Record<string, WebsocketDeviceConnectionShadowInfo[]>,
 		)
 
-		// Bulk fetching device shadow to avoid rate limit
 		const deviceShadows = (
 			await Promise.all(
-				chunk(
-					uniqBy(devicesToCheckShadowUpdate, (device) => device.deviceId),
-					50,
-				).map(async (devices) =>
-					limit(async () => {
-						const start = Date.now()
-						log.debug(`Prepare fetching shadow: ${devices.length} devices`)
-						const res = await deviceShadow(
-							devices.map((device) => device.deviceId),
-						)
-						track(
-							'apiResponseTime',
-							MetricUnit.Milliseconds,
-							Date.now() - start,
-						)
-						if ('error' in res) {
-							track('error', MetricUnit.Count, 1)
-							if (res.error instanceof Error) {
-								log.error(`Fetching shadow error`, {
-									error: res.error.message,
-								})
-							} else {
-								log.error(`Fetching shadow error`, { error: res.error })
-							}
-
-							return []
-						}
-						return res.shadows
-					}),
+				uniqBy(devicesToCheckShadowUpdate, (device) => device.deviceId).map(
+					async ({ deviceId }) =>
+						limit(
+							async (): Promise<
+								{ id: string; state: DeviceStateType } | undefined
+							> => {
+								const start = Date.now()
+								const res = await getState(deviceId)
+								track(
+									'apiResponseTime',
+									MetricUnit.Milliseconds,
+									Date.now() - start,
+								)
+								if ('error' in res) {
+									track('error', MetricUnit.Count, 1)
+									log.error(`Fetching shadow error`, {
+										deviceId,
+										error: res.error.message,
+									})
+									return undefined
+								}
+								return { id: deviceId, state: res.result }
+							},
+						),
 				),
 			)
-		).flat()
+		).filter((s) => s !== undefined)
 
 		for (const deviceShadow of deviceShadows) {
 			if (deviceShadow.state === undefined) {
@@ -197,12 +188,6 @@ const h = async (): Promise<void> => {
 				}
 
 				track('shadowUpdated', MetricUnit.Count, 1)
-				track(
-					'shadowAge',
-					MetricUnit.Seconds,
-					Math.round(Date.now() / 1000) -
-						new Date((deviceShadow as any).$meta.updatedAt).getTime() / 1000,
-				)
 
 				log.info(
 					`Storing device shadow of ${d.deviceId} (v.${
@@ -213,7 +198,10 @@ const h = async (): Promise<void> => {
 				log.debug('deviceShadow', deviceShadow)
 
 				// Convert parts written by the nRF Cloud library in the firmware to LwM2M objects
-				const lwm2mObjects = nrfCloudShadowToObjects(deviceShadow.state)
+				const lwm2mObjects = nrfCloudShadowToObjects({
+					reported: deviceShadow.state.reported,
+					metadata: deviceShadow.state.metadata ?? {},
+				})
 				log.debug('deviceShadow', deviceShadow)
 				log.debug('nrfCloudShadow', lwm2mObjects)
 				const nrfCloudShadow = lwm2mObjects.filter((o) => {
