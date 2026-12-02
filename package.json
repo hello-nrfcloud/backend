@@ -128,7 +128,7 @@
     "@bifravst/timestream-helpers": "7.0.1",
     "@hello.nrfcloud.com/certificate-helpers": "1.0.7",
     "@hello.nrfcloud.com/lambda-helpers": "5.0.56",
-    "@hello.nrfcloud.com/nrfcloud-api-helpers": "9.0.0-dev.1",
+    "@hello.nrfcloud.com/nrfcloud-api-helpers": "9.0.0-dev.2",
     "@hello.nrfcloud.com/proto": "16.0.4",
     "@hello.nrfcloud.com/proto-map": "18.1.2",
     "@middy/core": "7.9.2",
