@@ -23,7 +23,7 @@ And I store `$fromMillis(${ts})` into `tsISO`
 And I store `$replace(fingerprint_deviceId, /^oob-/, "")` into `IMEI`
 
 And this HTTP API Mock response for
-`GET ${memfaultApiEndpoint}/api/v0/organizations/nordic-semiconductor-asa123456/projects/hello-nrfcloud-com/devices/${IMEI}/reboots`
+`GET ${memfaultApiEndpoint}/api/v0/organizations/hello-nrfcloud123456/projects/prod/devices/${IMEI}/reboots`
 is queued
 
 ```

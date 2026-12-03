@@ -231,17 +231,17 @@ jobs:
 
       - name: Use HTTP API mock
         run: |
-          ./cli.sh configure-nrfcloud-account apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
-          ./cli.sh configure-nrfcloud-account locationApiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
-          ./cli.sh configure-nrfcloud-account organizationAuthToken oat_nRFCloud
-          ./cli.sh configure-nrfcloud-account organizationSlug nordic-semiconductor-asa
-          ./cli.sh configure-nrfcloud-account projectSlug hello-nrfcloud-com
-          ./cli.sh configure-nrfcloud-account apiKey apiKey_Nordic
+          ./cli.sh configure-account apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
+          ./cli.sh configure-account locationApiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
+          ./cli.sh configure-account organizationAuthToken oat_nRFCloud
+          ./cli.sh configure-account organizationSlug hello-nrfcloud
+          ./cli.sh configure-account projectSlug prod
+          ./cli.sh configure-account apiKey apiKey_Nordic
           ./cli.sh configure-feedback webhookURL ${{ env.HTTP_API_MOCK_API_URL }}webhook.office.com/
           ./cli.sh configure-memfault apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.memfault.com/
           ./cli.sh configure-memfault organizationAuthToken oat_18By8mEdkEj666666666666kIt9HwsMZ
-          ./cli.sh configure-memfault organizationSlug nordic-semiconductor-asa123456
-          ./cli.sh configure-memfault projectSlug hello-nrfcloud-com
+          ./cli.sh configure-memfault organizationSlug hello-nrfcloud123456
+          ./cli.sh configure-memfault projectSlug prod
           ./cli.sh configure-map apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nordicsemi.world/
 
       - name: Deploy solution stack

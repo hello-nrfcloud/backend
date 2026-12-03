@@ -9,12 +9,12 @@ import fs from 'fs'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
-export const configureRFCloudAccountCommand = ({
+export const configureAccountCommand = ({
 	ssm,
 }: {
 	ssm: SSMClient
 }): CommandDefinition => ({
-	command: 'configure-nrfcloud-account <property> [value]',
+	command: 'configure-account <property> [value]',
 	options: [
 		{
 			flags: '-d, --deleteBeforeUpdate',

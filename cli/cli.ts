@@ -17,10 +17,10 @@ import psjon from '../package.json' with { type: 'json' }
 import { buildContainersCommand } from './commands/build-container.ts'
 import { cleanBackupCertificates } from './commands/clean-backup-certificates.ts'
 import type { CommandDefinition } from './commands/CommandDefinition.ts'
+import { configureAccountCommand } from './commands/configure-account.ts'
 import { configureFeedbackCommand } from './commands/configure-feedback.ts'
 import { configureMapCommand } from './commands/configure-map.ts'
 import { configureMemfaultCommand } from './commands/configure-memfault.ts'
-import { configureRFCloudAccountCommand } from './commands/configure-nrfcloud-account.ts'
 import { createFakeNrfCloudAccountDeviceCredentials } from './commands/create-fake-nrfcloud-account-device-credentials.ts'
 import { createFakeNrfCloudHealthCheckDevice } from './commands/create-fake-nrfcloud-health-check-device.ts'
 import { createHealthCheckDevice } from './commands/create-health-check-device.ts'
@@ -68,7 +68,7 @@ const CLI = async ({ isCI }: { isCI: boolean }) => {
 	program.version(psjon.version)
 
 	const commands: CommandDefinition[] = [
-		configureRFCloudAccountCommand({ ssm }),
+		configureAccountCommand({ ssm }),
 		logsCommand({ stackName: STACK_NAME, cf, logs }),
 		cleanBackupCertificates({ ssm }),
 		configureFeedbackCommand({ ssm, stackName: STACK_NAME }),

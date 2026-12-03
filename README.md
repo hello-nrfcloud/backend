@@ -77,10 +77,10 @@ the MQTT bridge: `initialize-nrfcloud-account` creates the account device the
 bridge uses to connect to nRF Cloud.
 
 ```bash
-./cli.sh configure-nrfcloud-account organizationAuthToken <Organization Auth Token> # e.g. oat_...
-./cli.sh configure-nrfcloud-account organizationSlug <organization slug>
-./cli.sh configure-nrfcloud-account projectSlug <project slug>
-./cli.sh configure-nrfcloud-account apiKey <API key> # legacy API key, used for FOTA and the MQTT bridge
+./cli.sh configure-account organizationAuthToken <Organization Auth Token> # e.g. oat_...
+./cli.sh configure-account organizationSlug <organization slug>
+./cli.sh configure-account projectSlug <project slug>
+./cli.sh configure-account apiKey <API key> # legacy API key, used for FOTA and the MQTT bridge
 ./cli.sh initialize-nrfcloud-account
 ./cli.sh create-health-check-device
 ```
@@ -99,8 +99,8 @@ this you need to configure the settings for your Memfault project:
 
 ```bash
 ./cli.sh configure-memfault organizationAuthToken <organizationAuthToken> # e.g. oat_18By8mEdkEj666666666666kIt9HwsMZ
-./cli.sh configure-memfault organizationSlug <organizationSlug> # e.g. nordic-semiconductor-asa123456
-./cli.sh configure-memfault projectSlug <projectSlug> # e.g. hello-nrfcloud-com
+./cli.sh configure-memfault organizationSlug <organizationSlug> # e.g. hello-nrfcloud123456
+./cli.sh configure-memfault projectSlug <projectSlug> # e.g. prod
 ```
 
 ### Build the docker images
