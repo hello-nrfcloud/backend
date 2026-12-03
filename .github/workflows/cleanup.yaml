@@ -60,12 +60,9 @@ jobs:
 
       - name: Clean up SSM parameters
         run: |
-          ./cli.sh fake-nrfcloud-account-device nordic --remove
-          ./cli.sh configure-nrfcloud-account nordic apiEndpoint -X
-          ./cli.sh configure-nrfcloud-account nordic apiKey -X
-          ./cli.sh fake-nrfcloud-account-device elite --remove
-          ./cli.sh configure-nrfcloud-account elite apiEndpoint -X
-          ./cli.sh configure-nrfcloud-account elite apiKey -X
+          ./cli.sh fake-nrfcloud-account-device --remove
+          ./cli.sh configure-nrfcloud-account apiEndpoint -X
+          ./cli.sh configure-nrfcloud-account apiKey -X
           ./cli.sh configure-feedback webhookURL -X
           ./cli.sh clean-backup-certificates
 

@@ -29,6 +29,7 @@ import { chunk } from 'lodash-es'
 import { randomUUID } from 'node:crypto'
 import { getIoTEndpoint } from '../../aws/getIoTEndpoint.ts'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { isString } from '../../util/isString.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
@@ -39,15 +40,15 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 	iot: IoTClient
 	ssm: SSMClient
 }): CommandDefinition => ({
-	command: 'fake-nrfcloud-account-device <account>',
+	command: 'fake-nrfcloud-account-device',
 	options: [
 		{
 			flags: '-X, --remove',
 			description: `remove the fake device`,
 		},
 	],
-	action: async (account, { remove }) => {
-		const fakeTenantParameter = `/${STACK_NAME}/${account}/fakeTenant`
+	action: async ({ remove }) => {
+		const fakeTenantParameter = `/${STACK_NAME}/${NRF_CLOUD_ACCOUNT}/fakeTenant`
 		if (remove === true) {
 			// check if has fake device
 			const fakeTenant = (
@@ -58,9 +59,7 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 				)
 			).Parameter?.Value
 			if (fakeTenant === undefined) {
-				throw new Error(
-					`${STACK_NAME}/${account} has no fake nRF Cloud Account device`,
-				)
+				throw new Error(`${STACK_NAME} has no fake nRF Cloud Account device`)
 			}
 			const policyName = `fake-nrfcloud-account-device-policy-${fakeTenant}`
 			const targets = await iot.send(
@@ -113,7 +112,7 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 					Path: settingsPath({
 						stackName: STACK_NAME,
 						scope: NRFCLOUD_ACCOUNT_SCOPE,
-						context: nrfCloudAccount(account),
+						context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
 					}),
 				}),
 			)
@@ -181,7 +180,7 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 		await putSettings({
 			ssm,
 			stackName: STACK_NAME,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})(settings)
 
 		console.debug(chalk.white(`nRF Cloud settings:`))

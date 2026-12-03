@@ -12,7 +12,7 @@ export const getDeviceFingerprint =
 	}) =>
 	async (
 		deviceId: string,
-	): Promise<{ error: Error } | { fingerprint: string; account: string }> => {
+	): Promise<{ error: Error } | { fingerprint: string }> => {
 		const { Items } = await db.send(
 			new QueryCommand({
 				TableName: devicesTableName,
@@ -20,14 +20,13 @@ export const getDeviceFingerprint =
 				ExpressionAttributeNames: {
 					'#deviceId': 'deviceId',
 					'#fingerprint': 'fingerprint',
-					'#account': 'account',
 				},
 				ExpressionAttributeValues: {
 					':deviceId': {
 						S: deviceId,
 					},
 				},
-				ProjectionExpression: '#fingerprint, #account',
+				ProjectionExpression: '#fingerprint',
 				Limit: 1,
 			}),
 		)
@@ -38,7 +37,6 @@ export const getDeviceFingerprint =
 			const data = unmarshall(Items[0])
 			return {
 				fingerprint: data.fingerprint,
-				account: data.account,
 			}
 		}
 	}

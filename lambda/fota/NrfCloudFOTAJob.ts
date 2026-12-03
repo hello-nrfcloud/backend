@@ -11,7 +11,6 @@ export type NrfCloudFOTAJob = {
 	status: FOTAJobStatus
 	createdAt: string
 	nextUpdateAt: string
-	account: string
 	lastUpdatedAt: string
 	statusDetail: Static<typeof FOTAJobType>['statusDetail'] | null
 	firmware: Static<typeof FOTAJobType>['firmware'] | null

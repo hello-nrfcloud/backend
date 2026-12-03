@@ -9,6 +9,7 @@ import chalk from 'chalk'
 import { table } from 'table'
 import { getDeviceByFingerprint } from '../../devices/getDeviceByFingerprint.ts'
 import { UNSUPPORTED_MODEL } from '../../devices/registerUnsupportedDevice.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const showDeviceCommand = ({
@@ -39,7 +40,7 @@ export const showDeviceCommand = ({
 
 		const { device } = maybeDevice
 
-		if (device.model === UNSUPPORTED_MODEL || device.account === undefined) {
+		if (device.model === UNSUPPORTED_MODEL) {
 			console.log(
 				table([
 					['Fingerprint', 'Device ID', 'Model'],
@@ -56,7 +57,7 @@ export const showDeviceCommand = ({
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account: device.account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const client = devices({

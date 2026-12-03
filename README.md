@@ -47,9 +47,9 @@ certificate used by MQTT broker to connect nRF Cloud under your account. So, you
 need to prepare nRF Cloud API key.
 
 ```bash
-./cli.sh configure-nrfcloud-account <account> apiKey <API key>
-./cli.sh initialize-nrfcloud-account <account>
-./cli.sh create-health-check-device <account>
+./cli.sh configure-nrfcloud-account apiKey <API key>
+./cli.sh initialize-nrfcloud-account
+./cli.sh create-health-check-device
 ```
 
 #### nRF Cloud Location Services Service Key
@@ -100,23 +100,6 @@ described
 
 **Note** Shadow data will **NOT** be forwarded to MQTT bridge since they are
 using topic as `$aws/things/${deviceId}/shadow/update`
-
-## Adding another nRF Cloud team
-
-The backend supports the integration with multiple nRF Cloud accounts.
-
-Follow the steps above to set up the MQTT bridge for another account, then
-trigger a deployment.
-
-```bash
-npx cdk deploy --all
-```
-
-List the configured accounts:
-
-```bash
-./cli.sh list-nrfcloud-accounts
-```
 
 ## Continuous Deployment using GitHub Actions
 

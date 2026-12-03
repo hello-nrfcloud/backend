@@ -38,14 +38,13 @@ export const handler = async (): Promise<void> => {
 		activeConnections.map(({ deviceId }) => deviceId).join(', '),
 	)
 
-	for (const { deviceId, account } of activeConnections) {
+	for (const { deviceId } of activeConnections) {
 		const range = await syncRepo.getAndUpdateFrom(deviceId)
 		await sqs.send(
 			new SendMessageCommand({
 				QueueUrl: workQueueURL,
 				MessageBody: JSON.stringify({
 					deviceId,
-					account,
 					since: range.since.toISOString(),
 				}),
 			}),

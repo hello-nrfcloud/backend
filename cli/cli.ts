@@ -30,7 +30,6 @@ import { importDevicesCommand } from './commands/import-devices.ts'
 import { importUnsupportedDevice } from './commands/import-unsupported-device.ts'
 import { initializeNRFCloudAccountCommand } from './commands/initialize-nrfcloud-account.ts'
 import { listDevicesCommand } from './commands/list-devices.ts'
-import { listnRFCloudAccountsCommand } from './commands/list-nrfcloud-accounts.ts'
 import { logsCommand } from './commands/logs.ts'
 import { registerDeviceCommand } from './commands/register-device.ts'
 import { showDeviceCommand } from './commands/show-device.ts'
@@ -72,7 +71,6 @@ const CLI = async ({ isCI }: { isCI: boolean }) => {
 		configureRFCloudAccountCommand({ ssm }),
 		logsCommand({ stackName: STACK_NAME, cf, logs }),
 		cleanBackupCertificates({ ssm }),
-		listnRFCloudAccountsCommand({ ssm, stackName: STACK_NAME }),
 		configureFeedbackCommand({ ssm, stackName: STACK_NAME }),
 		configureMemfaultCommand({ ssm, stackName: STACK_NAME }),
 		configureMapCommand({ ssm, stackName: STACK_NAME }),

@@ -16,11 +16,12 @@ import {
 } from '@hello.nrfcloud.com/bdd-markdown-steps/random'
 import { steps as RESTSteps } from '@hello.nrfcloud.com/bdd-markdown-steps/REST'
 import { steps as storageSteps } from '@hello.nrfcloud.com/bdd-markdown-steps/storage'
-import { getAllAccountsSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { getSettings as getNRFCloudSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
 import path from 'node:path'
 import type { StackOutputs as BackendStackOutputs } from '../cdk/BackendStack.ts'
 import { STACK_NAME } from '../cdk/stackConfig.ts'
+import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
 import { steps as CoAPDeviceSteps } from './steps/device/CoAP.ts'
 import { steps as MQTTDeviceSteps } from './steps/device/MQTT.ts'
 import { steps as deviceRegistrySteps } from './steps/device/registry.ts'
@@ -49,10 +50,11 @@ const backendConfig = await stackOutput(
 	new CloudFormationClient({}),
 )<BackendStackOutputs>(STACK_NAME)
 
-const allAccountSettings = await getAllAccountsSettings({
+const nRFCloudSettings = await getNRFCloudSettings({
 	ssm,
 	stackName: STACK_NAME,
-})
+	account: NRF_CLOUD_ACCOUNT,
+})()
 
 const print = (arg: unknown) =>
 	typeof arg === 'object' ? JSON.stringify(arg) : arg
@@ -115,7 +117,7 @@ runner
 		}),
 	)
 	.addStepRunners(...CoAPDeviceSteps({ iotData }))
-	.addStepRunners(...MQTTDeviceSteps({ allAccountSettings }))
+	.addStepRunners(...MQTTDeviceSteps({ nRFCloudSettings }))
 	.addStepRunners(
 		...mocknRFCloudSteps({
 			db,

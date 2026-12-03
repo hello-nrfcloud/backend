@@ -11,6 +11,7 @@ import chalk from 'chalk'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import {
 	updateSettings,
 	type Settings,
@@ -26,12 +27,12 @@ export const createHealthCheckDevice = ({
 	stackName: string
 	env: Required<Environment>
 }): CommandDefinition => ({
-	command: 'create-health-check-device <account>',
-	action: async (account) => {
+	command: 'create-health-check-device',
+	action: async () => {
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const client = devices({
@@ -117,7 +118,7 @@ export const createHealthCheckDevice = ({
 			healthCheckModel: 'PCA20065',
 			healthCheckFingerPrint: `29a.${generateCode()}`,
 		}
-		await updateSettings({ ssm, stackName, account })(settings)
+		await updateSettings({ ssm, stackName })(settings)
 
 		console.debug(chalk.white(`nRF Cloud health check device settings:`))
 		Object.entries(settings).forEach(([k, v]) => {

@@ -6,15 +6,12 @@ import { fromEnv } from '@bifravst/from-env'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import { getCurrentMonthlyCosts } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import {
-	getAllAccounts,
-	getAPISettings,
-	type Settings,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import middy from '@middy/core'
 import { dailyActiveDevices } from '../kpis/dailyActiveDevices.ts'
 import { dailyActiveFingerprints } from '../kpis/dailyActiveFingerprints.ts'
 import { totalFingerprintsUsed } from '../kpis/totalFingerprintsUsed.ts'
+import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
+import { getNRFCloudAPIConfig } from './nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { lastSeenTableName, devicesTableName, stackName } = fromEnv({
 	lastSeenTableName: 'LAST_SEEN_TABLE_NAME',
@@ -30,10 +27,7 @@ const getTotalFingerprintsUsed = totalFingerprintsUsed(db, devicesTableName)
 
 const { track, metrics } = metricsForComponent('KPIs')
 
-const accountSettings: Record<
-	string,
-	Promise<Pick<Settings, 'apiKey' | 'apiEndpoint'>>
-> = {}
+const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
 
 const h = async () => {
 	// Make sure we are getting all data from yesterday,
@@ -60,16 +54,8 @@ const h = async () => {
 			}
 		}),
 		// Current month's nRF Cloud costs
-		...(await getAllAccounts({ ssm, stackName })).map(async (account) => {
-			const settingsPromise =
-				accountSettings[account] ??
-				getAPISettings({
-					ssm,
-					stackName,
-					account,
-				})()
-			accountSettings[account] = settingsPromise
-			const { apiKey, apiEndpoint } = await settingsPromise
+		(async () => {
+			const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
 			const maybeCosts = await getCurrentMonthlyCosts({
 				apiKey,
 				endpoint: apiEndpoint,
@@ -78,10 +64,14 @@ const h = async () => {
 				console.error(maybeCosts.error)
 			} else {
 				const costs = maybeCosts.currentMonthTotalCost
-				console.log({ [`${account}:costs`]: costs })
-				track(`nrfCloudMonthlyCosts:${account}`, MetricUnit.Count, costs)
+				console.log({ costs })
+				track(
+					`nrfCloudMonthlyCosts:${NRF_CLOUD_ACCOUNT}`,
+					MetricUnit.Count,
+					costs,
+				)
 			}
-		}),
+		})(),
 	])
 }
 

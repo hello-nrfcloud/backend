@@ -16,7 +16,7 @@ void describe('getDeviceByFingerprint()', () => {
 					deviceId,
 					fingerprint,
 					model: 'PCA20065',
-					account: 'nordic',
+					account: 'nordic', // legacy records may still have an account
 				}),
 			],
 		}))
@@ -32,7 +32,6 @@ void describe('getDeviceByFingerprint()', () => {
 			id: deviceId,
 			fingerprint,
 			model: 'PCA20065',
-			account: 'nordic',
 		})
 
 		assertCall(send, {
@@ -62,7 +61,7 @@ void describe('getDeviceByFingerprint()', () => {
 					deviceId,
 					fingerprint,
 					model: 'PCA20065',
-					account: 'nordic',
+					account: 'nordic', // legacy records may still have an account
 					hideDataBefore: hideDataBefore.toISOString(),
 				}),
 			],
@@ -79,7 +78,6 @@ void describe('getDeviceByFingerprint()', () => {
 			id: deviceId,
 			fingerprint,
 			model: 'PCA20065',
-			account: 'nordic',
 			hideDataBefore,
 		})
 	})

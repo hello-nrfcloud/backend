@@ -3,6 +3,7 @@ import { getAccountInfo } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
 import { table } from 'table'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const showNRFCloudAccount = ({
@@ -12,12 +13,12 @@ export const showNRFCloudAccount = ({
 	ssm: SSMClient
 	stackName: string
 }): CommandDefinition => ({
-	command: 'show-nrfcloud-account <account>',
-	action: async (account) => {
+	command: 'show-nrfcloud-account',
+	action: async () => {
 		const { apiKey, apiEndpoint } = await getAPISettings({
 			ssm,
 			stackName,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})()
 
 		const maybedAccountInfo = await getAccountInfo({

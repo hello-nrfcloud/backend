@@ -14,6 +14,7 @@ import {
 	type Settings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const initializeNRFCloudAccountCommand = ({
@@ -25,19 +26,18 @@ export const initializeNRFCloudAccountCommand = ({
 	ssm: SSMClient
 	stackName: string
 }): CommandDefinition => ({
-	command: 'initialize-nrfcloud-account <account>',
+	command: 'initialize-nrfcloud-account',
 	options: [
 		{
 			flags: '-r, --reset',
 			description: `Regenerate all credentials. This will regenerate your nRF Cloud account device certificates`,
 		},
 	],
-	action: async (account, { reset }) => {
+	action: async ({ reset }) => {
 		await initializeAccount({
 			iotEndpoint,
 			ssm,
 			stackName,
-			account,
 		})(reset)
 	},
 	help: 'Initialize certificates used in MQTT bridge',
@@ -47,19 +47,17 @@ const initializeAccount =
 	({
 		ssm,
 		stackName,
-		account,
 		iotEndpoint,
 	}: {
 		ssm: SSMClient
 		stackName: string
-		account: string
 		iotEndpoint: string
 	}) =>
 	async (reset = false): Promise<void> => {
 		const settingsReader = get(ssm)({
 			stackName,
 			scope: NRFCLOUD_ACCOUNT_SCOPE,
-			context: nrfCloudAccount(account),
+			context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
 		})
 
 		const { apiKey, apiEndpoint } = await settingsReader()
@@ -71,7 +69,7 @@ const initializeAccount =
 			settingsWithAccountDevice = await getNRFCloudSettings({
 				ssm,
 				stackName,
-				account,
+				account: NRF_CLOUD_ACCOUNT,
 			})()
 			console.log(chalk.white('Stack settings'))
 			Object.entries(settingsWithAccountDevice).forEach(([k, v]) =>
@@ -131,12 +129,14 @@ const initializeAccount =
 			}
 			console.log(chalk.green(`Account device created.`))
 
-			await putNRFCloudSettings({ ssm, stackName, account })({
-				accountDeviceClientCert: clientCert,
-				accountDevicePrivateKey: privateKey,
-				accountDeviceClientId: `account-${accountInfo.team.tenantId}`,
-				mqttEndpoint: accountInfo.mqttEndpoint,
-				mqttTopicPrefix: accountInfo.mqttTopicPrefix,
-			})
+			await putNRFCloudSettings({ ssm, stackName, account: NRF_CLOUD_ACCOUNT })(
+				{
+					accountDeviceClientCert: clientCert,
+					accountDevicePrivateKey: privateKey,
+					accountDeviceClientId: `account-${accountInfo.team.tenantId}`,
+					mqttEndpoint: accountInfo.mqttEndpoint,
+					mqttTopicPrefix: accountInfo.mqttTopicPrefix,
+				},
+			)
 		}
 	}

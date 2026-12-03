@@ -10,14 +10,12 @@ export const registerDeviceCommand = ({
 	db: DynamoDBClient
 	devicesTableName: string
 }): CommandDefinition => ({
-	command:
-		'register-device <account> <fingerprint> <deviceId> <model> <hwVersion>',
-	action: async (account, fingerprint, deviceId, model, hwVersion) => {
+	command: 'register-device <fingerprint> <deviceId> <model> <hwVersion>',
+	action: async (fingerprint, deviceId, model, hwVersion) => {
 		const res = await registerDevice({ db, devicesTableName })({
 			id: deviceId,
 			model,
 			fingerprint,
-			account,
 			hwVersion,
 		})
 		if ('error' in res) {

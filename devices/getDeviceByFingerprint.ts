@@ -39,13 +39,8 @@ export const getDeviceByFingerprint =
 			return {
 				error: new Error(`Device with fingerprint ${fingerprint} not found.`),
 			}
-		const {
-			deviceId: id,
-			model,
-			account,
-			hideDataBefore,
-		} = unmarshall(res.Items[0])
-		const device: Device = { id, fingerprint, model, account }
+		const { deviceId: id, model, hideDataBefore } = unmarshall(res.Items[0])
+		const device: Device = { id, fingerprint, model }
 		if (hideDataBefore !== undefined) {
 			device.hideDataBefore = new Date(hideDataBefore)
 		}

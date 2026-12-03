@@ -10,13 +10,13 @@ import { logger } from '@hello.nrfcloud.com/lambda-helpers/logger'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import { getLocationHistory } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAllAccountsSettings as getAllNRFCloudAccountSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import middy from '@middy/core'
 import type { SQSEvent } from 'aws-lambda'
 import { updateLwM2MShadow } from '../../lwm2m/updateLwM2MShadow.ts'
 import { batchArray } from '../../util/batchArray.ts'
 import { loggingFetch } from '../../util/loggingFetch.ts'
 import { deviceLwM2MObjectUpdate } from '../eventbus/deviceLwM2MObjectUpdate.ts'
+import { getNRFCloudAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
 import { toGeoLocation, type LocationHistoryItem } from './toGeoLocation.ts'
 
 const { stackName, tableName, EventBusName } = fromEnv({
@@ -34,24 +34,16 @@ const notifyWebsocket = deviceLwM2MObjectUpdate(eventBus, EventBusName)
 
 const { track, metrics } = metricsForComponent('fetchLocationHistory')
 
-const allNRFCloudAccountSettings = await getAllNRFCloudAccountSettings({
+const { apiEndpoint, apiKey } = await getNRFCloudAPIConfig({
 	ssm,
 	stackName,
-})
+})()
 
-const locationFetcher = new Map<string, ReturnType<typeof getLocationHistory>>()
 const log = logger('fetchLocationHistory')
-for (const [account, { apiEndpoint, apiKey }] of Object.entries(
-	allNRFCloudAccountSettings,
-)) {
-	locationFetcher.set(
-		account,
-		getLocationHistory(
-			{ endpoint: apiEndpoint, apiKey },
-			loggingFetch({ track, log }),
-		),
-	)
-}
+const fetcher = getLocationHistory(
+	{ endpoint: apiEndpoint, apiKey },
+	loggingFetch({ track, log }),
+)
 
 const updateShadow = updateLwM2MShadow(iotData)
 
@@ -91,24 +83,13 @@ export const handler = middy<SQSEvent>()
 	.use(logMetrics(metrics))
 	.handler(async (event): Promise<void> => {
 		for (const record of event.Records) {
-			const { deviceId, from, to, account } = JSON.parse(record.body) as Record<
+			const { deviceId, from, to } = JSON.parse(record.body) as Record<
 				string,
 				string
 			>
 
-			if (
-				deviceId === undefined ||
-				from === undefined ||
-				to === undefined ||
-				account === undefined
-			) {
+			if (deviceId === undefined || from === undefined || to === undefined) {
 				log.error('Missing required attributes')
-				track('error', MetricUnit.Count, 1)
-				continue
-			}
-			const fetcher = locationFetcher.get(account)
-			if (fetcher === undefined) {
-				log.error(`No fetcher defined for ${account}!`)
 				track('error', MetricUnit.Count, 1)
 				continue
 			}

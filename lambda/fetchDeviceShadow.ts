@@ -12,22 +12,17 @@ import { logger } from '@hello.nrfcloud.com/lambda-helpers/logger'
 import { metricsForComponent } from '@hello.nrfcloud.com/lambda-helpers/metrics'
 import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import { getDeviceShadow } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import {
-	defaultApiEndpoint,
-	getAllAccountsSettings as getAllNRFCloudAccountSettings,
-	type Settings,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { validate, validators } from '@hello.nrfcloud.com/proto-map/lwm2m'
 import {
 	objectsToShadow,
 	type LwM2MShadow,
 } from '@hello.nrfcloud.com/proto-map/lwm2m/aws'
 import middy from '@middy/core'
-import { chunk, groupBy, uniqBy } from 'lodash-es'
+import { chunk, uniqBy } from 'lodash-es'
 import pLimit from 'p-limit'
 import { shadowDiff } from '../historicalData/shadowDiff.ts'
 import { nrfCloudShadowToObjects } from '../nrfCloud/nrfCloudShadowToObjects.ts'
-import { getAllAccountsSettings } from '../settings/health-check/device.ts'
+import { getSettings as getHealthCheckSettings } from '../settings/health-check/device.ts'
 import { loggingFetch } from '../util/loggingFetch.ts'
 import {
 	connectionsRepository,
@@ -35,6 +30,7 @@ import {
 } from '../websocket/connectionsRepository.ts'
 import { createDeviceUpdateChecker } from '../websocket/deviceShadowUpdateChecker.ts'
 import { createLock } from '../websocket/lock.ts'
+import { getNRFCloudAPIConfig } from './nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { track, metrics } = metricsForComponent('shadowFetcher')
 
@@ -61,15 +57,21 @@ const connectionsRepo = connectionsRepository(
 const ssm = new SSMClient({})
 const iot = new IoTDataPlaneClient({})
 
-const allNRFCloudSettings = await getAllNRFCloudAccountSettings({
+const { apiKey, apiEndpoint } = await getNRFCloudAPIConfig({
 	ssm,
 	stackName,
-})
-
-const healthCheckClientIds = await (async () => {
-	const settings = await getAllAccountsSettings({ ssm, stackName })
-	return Object.values(settings).map((settings) => settings.healthCheckClientId)
 })()
+
+const deviceShadow = getDeviceShadow(
+	{
+		endpoint: apiEndpoint,
+		apiKey,
+	},
+	loggingFetch({ track, log }),
+)
+
+const healthCheckClientId = (await getHealthCheckSettings({ ssm, stackName }))
+	?.healthCheckClientId
 
 const validateLwM2MObjectInstance = validate(validators)
 
@@ -94,7 +96,7 @@ const h = async (): Promise<void> => {
 		const deviceShadowUpdateChecker = createDeviceUpdateChecker(executionTime)
 		const devicesToCheckShadowUpdate = connections.filter((connection) => {
 			// The health check device does not publish a valid shadow, so do not fetch it
-			if (healthCheckClientIds.includes(connection.deviceId)) {
+			if (connection.deviceId === healthCheckClientId) {
 				console.debug(
 					`Ignoring shadow request for health check device`,
 					connection.deviceId,
@@ -128,62 +130,36 @@ const h = async (): Promise<void> => {
 		// Bulk fetching device shadow to avoid rate limit
 		const deviceShadows = (
 			await Promise.all(
-				Object.entries(
-					groupBy(devicesToCheckShadowUpdate, (device) => device.account),
-				).map(async ([account, devices]) => {
-					const { apiKey, apiEndpoint } = allNRFCloudSettings[
-						account
-					] as Settings
-					if (apiKey === undefined) return []
-
-					const deviceShadow = getDeviceShadow(
-						{
-							endpoint:
-								apiEndpoint !== undefined
-									? new URL(apiEndpoint)
-									: defaultApiEndpoint,
-							apiKey,
-						},
-						loggingFetch({ track, log }),
-					)
-
-					return (
-						await Promise.all(
-							chunk(
-								uniqBy(devices, (device) => device.deviceId),
-								50,
-							).map(async (devices) =>
-								limit(async () => {
-									const start = Date.now()
-									log.debug(
-										`Prepare fetching shadow under ${account} account: ${devices.length} devices`,
-									)
-									const res = await deviceShadow(
-										devices.map((device) => device.deviceId),
-									)
-									track(
-										'apiResponseTime',
-										MetricUnit.Milliseconds,
-										Date.now() - start,
-									)
-									if ('error' in res) {
-										track('error', MetricUnit.Count, 1)
-										if (res.error instanceof Error) {
-											log.error(`Fetching shadow error`, {
-												error: res.error.message,
-											})
-										} else {
-											log.error(`Fetching shadow error`, { error: res.error })
-										}
-
-										return []
-									}
-									return res.shadows
-								}),
-							),
+				chunk(
+					uniqBy(devicesToCheckShadowUpdate, (device) => device.deviceId),
+					50,
+				).map(async (devices) =>
+					limit(async () => {
+						const start = Date.now()
+						log.debug(`Prepare fetching shadow: ${devices.length} devices`)
+						const res = await deviceShadow(
+							devices.map((device) => device.deviceId),
 						)
-					).flat()
-				}),
+						track(
+							'apiResponseTime',
+							MetricUnit.Milliseconds,
+							Date.now() - start,
+						)
+						if ('error' in res) {
+							track('error', MetricUnit.Count, 1)
+							if (res.error instanceof Error) {
+								log.error(`Fetching shadow error`, {
+									error: res.error.message,
+								})
+							} else {
+								log.error(`Fetching shadow error`, { error: res.error })
+							}
+
+							return []
+						}
+						return res.shadows
+					}),
+				),
 			)
 		).flat()
 

@@ -226,17 +226,13 @@ jobs:
       # During e2e test the MQTT bridge will connect to the AWS IoT broker
       - name: Fake nRF Cloud account device
         run: |
-          ./cli.sh fake-nrfcloud-account-device nordic
-          ./cli.sh create-fake-nrfcloud-health-check-device nordic
-          ./cli.sh fake-nrfcloud-account-device elite
-          ./cli.sh create-fake-nrfcloud-health-check-device elite
+          ./cli.sh fake-nrfcloud-account-device
+          ./cli.sh create-fake-nrfcloud-health-check-device
 
       - name: Use HTTP API mock
         run: |
-          ./cli.sh configure-nrfcloud-account nordic apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
-          ./cli.sh configure-nrfcloud-account nordic apiKey apiKey_Nordic
-          ./cli.sh configure-nrfcloud-account elite apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
-          ./cli.sh configure-nrfcloud-account elite apiKey apiKey_Elite
+          ./cli.sh configure-nrfcloud-account apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.nrfcloud.com/
+          ./cli.sh configure-nrfcloud-account apiKey apiKey_Nordic
           ./cli.sh configure-feedback webhookURL ${{ env.HTTP_API_MOCK_API_URL }}webhook.office.com/
           ./cli.sh configure-memfault apiEndpoint ${{ env.HTTP_API_MOCK_API_URL }}api.memfault.com/
           ./cli.sh configure-memfault organizationAuthToken oat_18By8mEdkEj666666666666kIt9HwsMZ

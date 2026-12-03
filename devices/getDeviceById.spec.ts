@@ -15,7 +15,7 @@ void describe('getDeviceById()', () => {
 				deviceId,
 				fingerprint,
 				model: 'PCA20065',
-				account: 'nordic',
+				account: 'nordic', // legacy records may still have an account
 			}),
 		}))
 		const res = await getDeviceById({
@@ -29,7 +29,6 @@ void describe('getDeviceById()', () => {
 			id: deviceId,
 			fingerprint,
 			model: 'PCA20065',
-			account: 'nordic',
 		})
 
 		assertCall(send, {
@@ -50,7 +49,7 @@ void describe('getDeviceById()', () => {
 				deviceId,
 				fingerprint,
 				model: 'PCA20065',
-				account: 'nordic',
+				account: 'nordic', // legacy records may still have an account
 				hideDataBefore: hideDataBefore.toISOString(),
 			}),
 		}))
@@ -65,7 +64,6 @@ void describe('getDeviceById()', () => {
 			id: deviceId,
 			fingerprint,
 			model: 'PCA20065',
-			account: 'nordic',
 			hideDataBefore,
 		})
 

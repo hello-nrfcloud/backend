@@ -4,6 +4,7 @@ import { devices as devicesApi } from '@hello.nrfcloud.com/nrfcloud-api-helpers/
 import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { table } from 'table'
 import { lastSeenRepo } from '../../lastSeen/lastSeenRepo.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { isNullOrUndefined } from '../../util/isNullOrUndefined.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
@@ -23,18 +24,18 @@ export const listDevicesCommand = ({
 }): CommandDefinition => {
 	const getLastSeen = lastSeenRepo(db, lastSeenTableName)
 	return {
-		command: 'list-devices <account>',
+		command: 'list-devices',
 		options: [
 			{
 				flags: '-l, --last-seen',
 				description: `Show the time when the device was last seen`,
 			},
 		],
-		action: async (account, { lastSeen }) => {
+		action: async ({ lastSeen }) => {
 			const { apiKey, apiEndpoint } = await getAPISettings({
 				ssm,
 				stackName,
-				account,
+				account: NRF_CLOUD_ACCOUNT,
 			})()
 
 			const client = devicesApi({
@@ -87,6 +88,6 @@ export const listDevicesCommand = ({
 				}),
 			)
 		},
-		help: 'List the devices registered in the account',
+		help: 'List the devices registered in nRF Cloud',
 	}
 }

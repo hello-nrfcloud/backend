@@ -7,6 +7,7 @@ import {
 import chalk from 'chalk'
 import fs from 'fs'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
+import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const configureRFCloudAccountCommand = ({
@@ -14,7 +15,7 @@ export const configureRFCloudAccountCommand = ({
 }: {
 	ssm: SSMClient
 }): CommandDefinition => ({
-	command: 'configure-nrfcloud-account <account> <property> [value]',
+	command: 'configure-nrfcloud-account <property> [value]',
 	options: [
 		{
 			flags: '-d, --deleteBeforeUpdate',
@@ -26,7 +27,6 @@ export const configureRFCloudAccountCommand = ({
 		},
 	],
 	action: async (
-		account: string,
 		property: string,
 		value: string | undefined,
 		{ deleteBeforeUpdate, deleteParameter },
@@ -36,7 +36,7 @@ export const configureRFCloudAccountCommand = ({
 			const { name } = await deleteSettings({
 				ssm,
 				stackName: STACK_NAME,
-				account,
+				account: NRF_CLOUD_ACCOUNT,
 			})(property)
 			console.log()
 			console.log(
@@ -54,7 +54,7 @@ export const configureRFCloudAccountCommand = ({
 		const { name } = await putSetting({
 			ssm,
 			stackName: STACK_NAME,
-			account,
+			account: NRF_CLOUD_ACCOUNT,
 		})(property as keyof Settings, v, deleteBeforeUpdate)
 
 		console.log()

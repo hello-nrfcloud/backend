@@ -41,18 +41,11 @@ export const getDeviceById =
 	}
 
 export const toDevice = (item: Record<string, any>): Device => {
-	const {
-		deviceId: id,
-		model,
-		account,
-		fingerprint,
-		hideDataBefore,
-	} = unmarshall(item)
+	const { deviceId: id, model, fingerprint, hideDataBefore } = unmarshall(item)
 	const device: Device = {
 		id,
 		fingerprint,
 		model,
-		account,
 	}
 	if (hideDataBefore !== undefined) {
 		device.hideDataBefore = new Date(hideDataBefore)

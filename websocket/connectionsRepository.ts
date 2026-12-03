@@ -11,7 +11,6 @@ export type WebsocketDeviceConnection = {
 	deviceId: string
 	connectionId: string
 	model: string
-	account: string
 	ttl: number
 }
 
@@ -78,7 +77,6 @@ export const connectionsRepository: (
 					'#deviceId': 'deviceId',
 					'#connectionId': 'connectionId',
 					'#model': 'model',
-					'#account': 'account',
 					'#version': 'version',
 					'#count': 'count',
 					'#updatedAt': 'updatedAt',
@@ -89,7 +87,7 @@ export const connectionsRepository: (
 					},
 				},
 				ProjectionExpression:
-					'#ttl, #deviceId, #connectionId, #model, #account, #version, #count, #updatedAt',
+					'#ttl, #deviceId, #connectionId, #model, #version, #count, #updatedAt',
 			},
 		)
 

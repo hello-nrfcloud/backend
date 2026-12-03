@@ -8,6 +8,7 @@ import { Context, type DeviceIdentity } from '@hello.nrfcloud.com/proto/hello'
 import middy from '@middy/core'
 import type { Static } from '@sinclair/typebox'
 import type { APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
+import { UNSUPPORTED_MODEL } from '../devices/registerUnsupportedDevice.ts'
 import { lastSeenRepo } from '../lastSeen/lastSeenRepo.ts'
 import { getLwM2MShadow } from '../lwm2m/getLwM2MShadow.ts'
 import { connectionsRepository } from '../websocket/connectionsRepository.ts'
@@ -45,12 +46,11 @@ export const handler = middy<
 		const { connectionId } = event.requestContext
 		log.debug('ws:connect', connectionId)
 		const { deviceId, model } = context
-		if ('account' in context) {
-			const { account } = context
+		// Unsupported devices have no data in nRF Cloud
+		if (model !== UNSUPPORTED_MODEL) {
 			await repo.add({
 				deviceId,
 				model,
-				account,
 				connectionId,
 				ttl: Math.round(Date.now() / 1000) + 5 * 60,
 			})
