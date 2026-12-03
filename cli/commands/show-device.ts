@@ -1,15 +1,11 @@
 import { type DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import {
-	devices,
-	getAccountInfo,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { getDevice } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import chalk from 'chalk'
 import { table } from 'table'
 import { getDeviceByFingerprint } from '../../devices/getDeviceByFingerprint.ts'
 import { UNSUPPORTED_MODEL } from '../../devices/registerUnsupportedDevice.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const showDeviceCommand = ({
@@ -54,33 +50,15 @@ export const showDeviceCommand = ({
 			return
 		}
 
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
+		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
-		const client = devices({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
-
-		const maybeNrfCloudDevice = await client.get(device.id)
-
-		const maybeAccountInfo = await getAccountInfo({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
-		if ('error' in maybeAccountInfo) {
-			console.error(
-				chalk.red('⚠️'),
-				'',
-				chalk.red(maybeAccountInfo.error.message),
-			)
-			process.exit(1)
-		}
-
-		const account = maybeAccountInfo.result
+		// The device state no longer contains the connection status, use last_seen instead
+		const maybeNRFCloudDevice = await getDevice(api)(device.id)
+		const lastSeen =
+			'result' in maybeNRFCloudDevice &&
+			typeof maybeNRFCloudDevice.result.last_seen === 'string'
+				? new Date(maybeNRFCloudDevice.result.last_seen)
+				: undefined
 
 		console.log(
 			table([
@@ -89,21 +67,19 @@ export const showDeviceCommand = ({
 					'Device ID',
 					'Model',
 					'nRF Cloud',
-					'Connected',
-					'nRF Cloud Account',
+					'Last seen',
+					'Project',
 				],
 				[
 					chalk.green(device.fingerprint),
 					chalk.blue(device.id),
 					chalk.magenta(device.model),
-					'result' in maybeNrfCloudDevice ? chalk.green('✅') : chalk.red('⚠️'),
-					'result' in maybeNrfCloudDevice &&
-					maybeNrfCloudDevice.result?.state?.reported?.connection?.status ===
-						'connected'
-						? chalk.green('Yes')
-						: chalk.red('No'),
-					`${chalk.cyanBright(account.team.name)} ${chalk.cyan.dim(
-						account.team.tenantId,
+					'result' in maybeNRFCloudDevice ? chalk.green('✅') : chalk.red('⚠️'),
+					lastSeen !== undefined
+						? chalk.green(lastSeen.toISOString())
+						: chalk.red('-'),
+					`${chalk.cyanBright(api.projectSlug)} ${chalk.cyan.dim(
+						api.organizationSlug,
 					)}`,
 				],
 			]),

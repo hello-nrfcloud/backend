@@ -19,17 +19,19 @@ import {
 } from '@aws-sdk/client-ssm'
 import { settingsPath } from '@bifravst/aws-ssm-settings-helpers'
 import {
-	NRFCLOUD_ACCOUNT_SCOPE,
-	nrfCloudAccount,
-	putSettings,
-	type Settings,
+	putAccountDeviceSettings,
+	type AccountDeviceSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
 import { chunk } from 'lodash-es'
 import { randomUUID } from 'node:crypto'
 import { getIoTEndpoint } from '../../aws/getIoTEndpoint.ts'
 import { STACK_NAME } from '../../cdk/stackConfig.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import {
+	NRF_CLOUD_ACCOUNT,
+	NRF_CLOUD_SETTINGS_SCOPE,
+} from '../../settings/account.ts'
+import { putMQTTSettings } from '../../settings/nrfCloud.ts'
 import { isString } from '../../util/isString.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
@@ -111,8 +113,8 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 				new GetParametersByPathCommand({
 					Path: settingsPath({
 						stackName: STACK_NAME,
-						scope: NRFCLOUD_ACCOUNT_SCOPE,
-						context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+						scope: NRF_CLOUD_SETTINGS_SCOPE,
+						context: NRF_CLOUD_ACCOUNT,
 					}),
 				}),
 			)
@@ -170,18 +172,21 @@ export const createFakeNrfCloudAccountDeviceCredentials = ({
 			throw new Error(`Failed to create certificate!`)
 		}
 
-		const settings: Partial<Settings> = {
+		const accountDeviceSettings: AccountDeviceSettings = {
 			accountDeviceClientCert: credentials.certificatePem,
 			accountDevicePrivateKey: pk,
 			accountDeviceClientId: `account-${tenantId}`,
+		}
+		await putAccountDeviceSettings({
+			ssm,
+			stackName: STACK_NAME,
+		})(accountDeviceSettings)
+
+		const settings = {
 			mqttEndpoint: await getIoTEndpoint({ iot }),
 			mqttTopicPrefix: `prod/${tenantId}/`,
 		}
-		await putSettings({
-			ssm,
-			stackName: STACK_NAME,
-			account: NRF_CLOUD_ACCOUNT,
-		})(settings)
+		await putMQTTSettings({ ssm, stackName: STACK_NAME })(settings)
 
 		console.debug(chalk.white(`nRF Cloud settings:`))
 		Object.entries(settings).forEach(([k, v]) => {

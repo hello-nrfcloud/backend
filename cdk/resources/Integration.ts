@@ -1,9 +1,5 @@
 import { settingsPath } from '@bifravst/aws-ssm-settings-helpers'
-import {
-	NRFCLOUD_ACCOUNT_SCOPE,
-	nrfCloudAccount,
-	type Settings as nRFCloudSettings,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { type AccountDeviceSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import {
 	Duration,
 	aws_ec2 as EC2,
@@ -19,7 +15,11 @@ import { Construct } from 'constructs'
 import { readFileSync } from 'node:fs'
 import { type CAFiles } from '../../bridge/caLocation.ts'
 import type { CertificateFiles } from '../../bridge/mqttBridgeCertificateLocation.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import {
+	NRF_CLOUD_ACCOUNT,
+	NRF_CLOUD_SETTINGS_SCOPE,
+} from '../../settings/account.ts'
+import type { DeviceConnectionSettings } from '../../settings/nrfCloud.ts'
 import { ScopeContexts } from '../../settings/scope.ts'
 
 export class Integration extends Construct {
@@ -136,7 +136,12 @@ export class Integration extends Construct {
 		const mqttBridgeTask = new ECS.FargateTaskDefinition(this, 'mqttBridge')
 
 		const nrfCloudSetting = (
-			property: keyof nRFCloudSettings,
+			property:
+				| keyof AccountDeviceSettings
+				| keyof Pick<
+						DeviceConnectionSettings,
+						'mqttEndpoint' | 'mqttTopicPrefix'
+				  >,
 			account: string,
 		) =>
 			StringParameter.fromStringParameterName(
@@ -144,14 +149,14 @@ export class Integration extends Construct {
 				`${property}_${account}Parameter`,
 				settingsPath({
 					stackName: Stack.of(this).stackName,
-					scope: NRFCLOUD_ACCOUNT_SCOPE,
+					scope: NRF_CLOUD_SETTINGS_SCOPE,
 					context: account,
 					property,
 				}),
 			)
 
 		const nrfCloudSettingSecret = (
-			property: keyof nRFCloudSettings,
+			property: keyof AccountDeviceSettings,
 			account: string,
 		) => ECS.Secret.fromSsmParameter(nrfCloudSetting(property, account))
 
@@ -227,7 +232,7 @@ export class Integration extends Construct {
 				result.environment[`${bridgePrefix}__CLEANSESSION`] = `true`
 				result.environment[`${bridgePrefix}__CONNECTION`] =
 					`nrfcloud-${account}-bridge`
-				const acc = nrfCloudAccount(account)
+				const acc = account
 				result.environment[`${bridgePrefix}__ADDRESS`] = `${
 					nrfCloudSetting('mqttEndpoint', acc).stringValue
 				}:8883`

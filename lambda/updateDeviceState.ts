@@ -14,7 +14,7 @@ import {
 	validateInput,
 	type ValidInput,
 } from '@hello.nrfcloud.com/lambda-helpers/validateInput'
-import { devices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
+import { updateDeviceState } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { objectsToShadow } from '@hello.nrfcloud.com/proto-map/lwm2m/aws'
 import { fingerprintRegExp } from '@hello.nrfcloud.com/proto/fingerprint'
 import {
@@ -64,16 +64,9 @@ const h = async (
 	event: APIGatewayProxyEventV2,
 	context: WithDevice & ValidInput<typeof InputSchema> & Context,
 ): Promise<APIGatewayProxyResultV2> => {
-	const { apiKey, apiEndpoint } = await nRFCloudAPIConfig()
+	const { api } = await nRFCloudAPIConfig()
 
-	const nrfCloud = devices(
-		{
-			endpoint: apiEndpoint,
-			apiKey,
-		},
-		trackFetch,
-	)
-	const res = await nrfCloud.updateState(context.device.id, {
+	const res = await updateDeviceState(api, trackFetch)(context.device.id, {
 		desired: {
 			lwm2m: objectsToShadow([context.validInput.update]),
 		},

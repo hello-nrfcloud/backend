@@ -62,6 +62,10 @@ jobs:
         run: |
           ./cli.sh fake-nrfcloud-account-device --remove
           ./cli.sh configure-nrfcloud-account apiEndpoint -X
+          ./cli.sh configure-nrfcloud-account locationApiEndpoint -X
+          ./cli.sh configure-nrfcloud-account organizationAuthToken -X
+          ./cli.sh configure-nrfcloud-account organizationSlug -X
+          ./cli.sh configure-nrfcloud-account projectSlug -X
           ./cli.sh configure-nrfcloud-account apiKey -X
           ./cli.sh configure-feedback webhookURL -X
           ./cli.sh clean-backup-certificates

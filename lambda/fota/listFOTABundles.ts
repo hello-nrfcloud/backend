@@ -35,7 +35,7 @@ import type {
 } from 'aws-lambda'
 import { loggingFetch } from '../../util/loggingFetch.ts'
 import { withDevice, type WithDevice } from '../middleware/withDevice.ts'
-import { getNRFCloudAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
+import { getNRFCloudLegacyAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { stackName, version, DevicesTableName } = fromEnv({
 	stackName: 'STACK_NAME',
@@ -46,7 +46,7 @@ const { stackName, version, DevicesTableName } = fromEnv({
 const db = new DynamoDBClient({})
 const ssm = new SSMClient({})
 
-const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
+const nRFCloudAPIConfig = getNRFCloudLegacyAPIConfig({ ssm, stackName })
 
 const { track } = metricsForComponent('deviceFOTA')
 const trackFetch = loggingFetch({ track, log: logger('deviceFOTA') })

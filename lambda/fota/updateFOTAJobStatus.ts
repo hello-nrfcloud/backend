@@ -14,7 +14,7 @@ import {
 import middy from '@middy/core'
 import type { SQSEvent } from 'aws-lambda'
 import { loggingFetch } from '../../util/loggingFetch.ts'
-import { getNRFCloudAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
+import { getNRFCloudLegacyAPIConfig } from '../nrfcloud/getNRFCloudAPIConfig.ts'
 import type { NrfCloudFOTAJob } from './NrfCloudFOTAJob.ts'
 
 const { stackName, jobStatusTableName } = fromEnv({
@@ -26,7 +26,7 @@ const { track, metrics } = metricsForComponent('updateFOTAJob')
 
 const ssm = new SSMClient({})
 
-const { apiEndpoint, apiKey } = await getNRFCloudAPIConfig({
+const { apiEndpoint, apiKey } = await getNRFCloudLegacyAPIConfig({
 	ssm,
 	stackName,
 })()

@@ -1,20 +1,17 @@
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { get } from '@bifravst/aws-ssm-settings-helpers'
 import {
 	createAccountDevice,
 	deleteAccountDevice,
 	getAccountInfo,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import {
-	defaultApiEndpoint,
-	getSettings as getNRFCloudSettings,
-	NRFCLOUD_ACCOUNT_SCOPE,
-	nrfCloudAccount,
-	putSettings as putNRFCloudSettings,
-	type Settings,
+	getAccountDeviceSettings,
+	getLegacyAPISettings,
+	putAccountDeviceSettings,
+	type AccountDeviceSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { putMQTTSettings } from '../../settings/nrfCloud.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const initializeNRFCloudAccountCommand = ({
@@ -54,34 +51,28 @@ const initializeAccount =
 		iotEndpoint: string
 	}) =>
 	async (reset = false): Promise<void> => {
-		const settingsReader = get(ssm)({
-			stackName,
-			scope: NRFCLOUD_ACCOUNT_SCOPE,
-			context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
-		})
-
-		const { apiKey, apiEndpoint } = await settingsReader()
-		if (apiKey === undefined)
-			throw new Error(`nRF Cloud API key not configured.`)
-
-		let settingsWithAccountDevice: Settings | undefined = undefined
-		try {
-			settingsWithAccountDevice = await getNRFCloudSettings({
+		// The account device uses the legacy API key, see https://github.com/hello-nrfcloud/backend/issues/1410
+		const { apiKey, apiEndpoint: effectiveEndpoint } =
+			await getLegacyAPISettings({
 				ssm,
 				stackName,
-				account: NRF_CLOUD_ACCOUNT,
 			})()
-			console.log(chalk.white('Stack settings'))
-			Object.entries(settingsWithAccountDevice).forEach(([k, v]) =>
-				console.log(chalk.yellow(`${k}:`), chalk.blue(v)),
+
+		let accountDeviceSettings: AccountDeviceSettings | undefined = undefined
+		try {
+			accountDeviceSettings = await getAccountDeviceSettings({
+				ssm,
+				stackName,
+			})()
+			console.log(chalk.white('Account device'))
+			console.log(
+				chalk.yellow(`accountDeviceClientId:`),
+				chalk.blue(accountDeviceSettings.accountDeviceClientId),
 			)
 			console.log()
 		} catch {
-			console.log(chalk.magenta(`Stack not configured.`))
+			console.log(chalk.magenta(`Account device not configured.`))
 		}
-
-		const effectiveEndpoint =
-			apiEndpoint === undefined ? defaultApiEndpoint : new URL(apiEndpoint)
 
 		const maybeAccountInfo = await getAccountInfo({
 			endpoint: effectiveEndpoint,
@@ -113,7 +104,7 @@ const initializeAccount =
 			console.log(chalk.green(`Account device deleted.`))
 		}
 
-		if (settingsWithAccountDevice === undefined || reset === true) {
+		if (accountDeviceSettings === undefined || reset === true) {
 			console.debug(
 				chalk.magenta(`Generating new account device credentials ...`),
 			)
@@ -129,14 +120,18 @@ const initializeAccount =
 			}
 			console.log(chalk.green(`Account device created.`))
 
-			await putNRFCloudSettings({ ssm, stackName, account: NRF_CLOUD_ACCOUNT })(
-				{
-					accountDeviceClientCert: clientCert,
-					accountDevicePrivateKey: privateKey,
-					accountDeviceClientId: `account-${accountInfo.team.tenantId}`,
-					mqttEndpoint: accountInfo.mqttEndpoint,
-					mqttTopicPrefix: accountInfo.mqttTopicPrefix,
-				},
-			)
+			await putAccountDeviceSettings({
+				ssm,
+				stackName,
+			})({
+				accountDeviceClientCert: clientCert,
+				accountDevicePrivateKey: privateKey,
+				accountDeviceClientId: `account-${accountInfo.team.tenantId}`,
+			})
 		}
+
+		await putMQTTSettings({ ssm, stackName })({
+			mqttEndpoint: accountInfo.mqttEndpoint,
+			mqttTopicPrefix: accountInfo.mqttTopicPrefix,
+		})
 	}

@@ -13,7 +13,7 @@ import {
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import middy from '@middy/core'
 import type { DynamoDBStreamEvent } from 'aws-lambda'
-import { getNRFCloudAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
+import { getNRFCloudLegacyAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
 import type { PersistedJob } from '../jobRepo.ts'
 import type { NrfCloudFOTAJob } from '../NrfCloudFOTAJob.ts'
 
@@ -26,7 +26,7 @@ const { stackName, jobStatusTableName, parentJobIdIndexName } = fromEnv({
 const ssm = new SSMClient({})
 const db = new DynamoDBClient({})
 
-const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
+const nRFCloudAPIConfig = getNRFCloudLegacyAPIConfig({ ssm, stackName })
 
 export const handler = middy<DynamoDBStreamEvent>()
 	.use(requestLogger())

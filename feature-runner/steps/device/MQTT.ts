@@ -3,11 +3,18 @@ import {
 	regExpMatchedStep,
 	type StepRunner,
 } from '@bifravst/bdd-markdown'
-import type { Settings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import type { AccountDeviceSettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { Type } from '@sinclair/typebox'
 import mqtt from 'mqtt'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import type { DeviceConnectionSettings } from '../../../settings/nrfCloud.ts'
+
+type Settings = Pick<
+	DeviceConnectionSettings,
+	'mqttEndpoint' | 'mqttTopicPrefix'
+> &
+	AccountDeviceSettings
 
 const publishDeviceMessage = (nRFCloudSettings: Settings) =>
 	regExpMatchedStep(

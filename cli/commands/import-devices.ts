@@ -1,7 +1,9 @@
 import { type DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { devices as devicesApi } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import {
+	createDevices,
+	MAX_BULK_DEVICES,
+} from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import chalk from 'chalk'
 import { chunk } from 'lodash-es'
 import { table } from 'table'
@@ -10,7 +12,7 @@ import { compareLists } from '../../devices/import/compareLists.ts'
 import { readDeviceCertificates } from '../../devices/import/readDeviceCertificates.ts'
 import { readDevicesList } from '../../devices/import/readDevicesList.ts'
 import { registerDevice } from '../../devices/registerDevice.ts'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
 export const importDevicesCommand = ({
@@ -131,29 +133,18 @@ export const importDevicesCommand = ({
 			process.exit(2)
 		}
 
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
+		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
+		const register = createDevices(api)
 
-		const client = devicesApi({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
-
-		for (const page of chunk([...deviceCertificates.entries()], 1000)) {
-			// Bulk-ops API allows max 1,000 devices per request
-			const registration = await client.register(
-				Array.from(page).map(([imei, { certificate: certPem }]) => {
-					const deviceId = `oob-${imei}`
-					return {
-						deviceId,
-						subType: model.replace(/[^0-9a-z-]/gi, '-'),
-						tags: [model.replace(/[^0-9a-z-]/gi, ':')],
-						certPem,
-					}
-				}),
+		for (const page of chunk(
+			[...deviceCertificates.entries()],
+			MAX_BULK_DEVICES,
+		)) {
+			const registration = await register(
+				Array.from(page).map(([imei, { certificate }]) => ({
+					deviceId: `oob-${imei}`,
+					certificate,
+				})),
 			)
 
 			if ('error' in registration) {
@@ -164,7 +155,7 @@ export const importDevicesCommand = ({
 			console.log(chalk.green(`Registered devices with nRF Cloud`))
 			console.log(
 				chalk.yellow.dim(`Bulk ops ID:`),
-				chalk.yellow(registration.bulkOpsRequestId),
+				chalk.yellow(registration.result.bulkOpsRequestId),
 			)
 		}
 

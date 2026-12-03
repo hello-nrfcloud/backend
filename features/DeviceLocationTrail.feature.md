@@ -1,5 +1,6 @@
 ---
 exampleContext:
+  nRFCloudProject: organizations/nordic-semiconductor-asa/projects/hello-nrfcloud-com
   trailDevice: 92b.y7i24q
   trailDevice_deviceId: oob-352656108602296
   ts: 1694503339523
@@ -31,7 +32,7 @@ Given I store `$fromMillis(ts - ${deductMSFromTS})` into `pastTsISO`
 And I have a random UUIDv4 in `id`
 
 When this nRF Cloud API request is queued for a
-`GET /v1/location/history?deviceId=${trailDevice_deviceId}${query = null ? '' : query}`
+`GET /v1/${nRFCloudProject}/location/history?deviceId=${trailDevice_deviceId}${query = null ? '' : query}`
 request
 
 ```

@@ -3,15 +3,14 @@ import { createCA } from '@hello.nrfcloud.com/certificate-helpers/ca'
 import { createDeviceCertificate } from '@hello.nrfcloud.com/certificate-helpers/device'
 import { inspectCert } from '@hello.nrfcloud.com/certificate-helpers/inspect'
 import { ensureCertificateDir } from '@hello.nrfcloud.com/certificate-helpers/locations'
-import { devices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { createDevices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import { generateCode } from '@hello.nrfcloud.com/proto/fingerprint'
 import type { Environment } from 'aws-cdk-lib'
 import chalk from 'chalk'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import { getNRFCloudAPIConfig } from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import {
 	updateSettings,
 	type Settings,
@@ -29,16 +28,7 @@ export const createHealthCheckDevice = ({
 }): CommandDefinition => ({
 	command: 'create-health-check-device',
 	action: async () => {
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
-
-		const client = devices({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
+		const { api } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
 		const dir = ensureCertificateDir(env)
 
@@ -78,12 +68,10 @@ export const createHealthCheckDevice = ({
 		)
 		console.log(await inspectCert(deviceCertificates.signedCert))
 
-		const registration = await client.register([
+		const registration = await createDevices(api)([
 			{
 				deviceId,
-				subType: 'PCA20035-solar',
-				tags: ['health-check', 'simulators', 'hello-nrfcloud-backend'],
-				certPem: await readFile(
+				certificate: await readFile(
 					path.join(deviceCertificates.signedCert),
 					'utf-8',
 				),
@@ -95,14 +83,13 @@ export const createHealthCheckDevice = ({
 			process.exit(1)
 		}
 
-		if ('success' in registration && registration.success === false) {
-			console.error(chalk.red(`Registration failed`))
-			process.exit(1)
-		}
-
 		console.log(
 			chalk.green(`Registered device with nRF Cloud`),
 			chalk.cyan(deviceId),
+		)
+		console.log(
+			chalk.yellow.dim(`Bulk ops ID:`),
+			chalk.yellow(registration.result.bulkOpsRequestId),
 		)
 
 		const settings: Settings = {

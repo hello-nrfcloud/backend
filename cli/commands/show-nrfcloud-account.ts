@@ -1,10 +1,14 @@
 import type { SSMClient } from '@aws-sdk/client-ssm'
-import { getAccountInfo } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
-import { getAPISettings } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { listDevices } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import chalk from 'chalk'
 import { table } from 'table'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
+import {
+	getNRFCloudAPIConfig,
+	getNRFCloudLegacyAPIConfig,
+} from '../../lambda/nrfcloud/getNRFCloudAPIConfig.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
+
+const mask = (s: string) => `${s.slice(0, 8)}***`
 
 export const showNRFCloudAccount = ({
 	ssm,
@@ -15,38 +19,51 @@ export const showNRFCloudAccount = ({
 }): CommandDefinition => ({
 	command: 'show-nrfcloud-account',
 	action: async () => {
-		const { apiKey, apiEndpoint } = await getAPISettings({
-			ssm,
-			stackName,
-			account: NRF_CLOUD_ACCOUNT,
-		})()
+		const { api, location } = await getNRFCloudAPIConfig({ ssm, stackName })()
 
-		const maybedAccountInfo = await getAccountInfo({
-			endpoint: apiEndpoint,
-			apiKey,
-		})
-		if ('error' in maybedAccountInfo) {
-			console.error(
-				chalk.red('⚠️'),
-				'',
-				chalk.red(maybedAccountInfo.error.message),
-			)
+		// Verify the Organization Auth Token
+		const maybeDevices = await listDevices(api)({ perPage: 1 })
+		if ('error' in maybeDevices) {
+			console.error(chalk.red('⚠️'), '', chalk.red(maybeDevices.error.message))
 			process.exit(1)
 		}
 
-		const accountInfo = maybedAccountInfo.result
+		const rows = [
+			[
+				'Organization',
+				'Project',
+				'API endpoint',
+				'Location API endpoint',
+				'Organization Auth Token',
+			],
+			[
+				chalk.cyan(api.organizationSlug),
+				chalk.cyan(api.projectSlug),
+				chalk.magenta(api.endpoint.toString()),
+				chalk.magenta(location.endpoint.toString()),
+				chalk.magenta(mask(api.organizationAuthToken)),
+			],
+		]
+		console.log(table(rows))
 
-		console.log(
-			table([
-				['Team name', 'Tenant ID', 'API endpoint', 'API key'],
-				[
-					chalk.cyan(accountInfo.team.name),
-					chalk.cyan(accountInfo.team.tenantId),
-					chalk.magenta(apiEndpoint.toString()),
-					chalk.magenta(`${apiKey.slice(0, 5)}***`),
-				],
-			]),
-		)
+		// Legacy API key, used for FOTA only (see https://github.com/hello-nrfcloud/backend/issues/1914)
+		try {
+			const { apiKey, apiEndpoint } = await getNRFCloudLegacyAPIConfig({
+				ssm,
+				stackName,
+			})()
+			console.log(
+				table([
+					['Legacy API endpoint (FOTA)', 'API key'],
+					[chalk.magenta(apiEndpoint.toString()), chalk.magenta(mask(apiKey))],
+				]),
+			)
+		} catch {
+			console.warn(
+				chalk.yellow('⚠️'),
+				chalk.yellow('No legacy API key configured, FOTA will not work.'),
+			)
+		}
 	},
-	help: 'Show information about the associated nRF Cloud account',
+	help: 'Show information about the associated nRF Cloud project',
 })

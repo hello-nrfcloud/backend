@@ -6,7 +6,7 @@ import { requestLogger } from '@hello.nrfcloud.com/lambda-helpers/requestLogger'
 import { createFOTAJob } from '@hello.nrfcloud.com/nrfcloud-api-helpers/api'
 import middy from '@middy/core'
 import { loggingFetch } from '../../../util/loggingFetch.ts'
-import { getNRFCloudAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
+import { getNRFCloudLegacyAPIConfig } from '../../nrfcloud/getNRFCloudAPIConfig.ts'
 
 const { stackName } = fromEnv({
 	stackName: 'STACK_NAME',
@@ -14,7 +14,7 @@ const { stackName } = fromEnv({
 
 const ssm = new SSMClient({})
 
-const nRFCloudAPIConfig = getNRFCloudAPIConfig({ ssm, stackName })
+const nRFCloudAPIConfig = getNRFCloudLegacyAPIConfig({ ssm, stackName })
 
 const { track } = metricsForComponent('deviceFOTA')
 const trackFetch = loggingFetch({ track, log: logger('deviceFOTA') })

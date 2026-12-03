@@ -1,5 +1,6 @@
 ---
 exampleContext:
+  nRFCloudProject: organizations/nordic-semiconductor-asa/projects/hello-nrfcloud-com
   fingerprint: 92b.y7i24q
   fingerprint_deviceId: oob-352656108602296
   ts: 1694503339523
@@ -15,7 +16,7 @@ exampleContext:
 > MQTT message bridge.  
 > Currently, nRF Cloud does not implement a push API for these messages.  
 > Therefore, the
-> [location history REST API](https://api.nrfcloud.com/v1#tag/Location-History/operation/GetLocationHistory)
+> [location history API](https://docs.memfault.com/docs/nrfcloud/location-services-transition)
 > has to be polled to acquire the location data of devices.
 
 ## Background
@@ -31,7 +32,8 @@ Given I store `ts - 60 * 1000` into `pastTs`
 And I store `$fromMillis(${pastTs})` into `pastTsISO`
 
 And this nRF Cloud API request is queued for a
-`GET /v1/location/history?deviceId=${fingerprint_deviceId}` request
+`GET /v1/${nRFCloudProject}/location/history?deviceId=${fingerprint_deviceId}`
+request
 
 ```
 HTTP/1.1 200 OK
@@ -57,7 +59,7 @@ Content-Type: application/json
 ```
 
 And this nRF Cloud API request is queued for a
-`GET /v1/location/history?deviceId=${fingerprint_deviceId}&pageNextToken=some-token`
+`GET /v1/${nRFCloudProject}/location/history?deviceId=${fingerprint_deviceId}&pageNextToken=some-token`
 request
 
 ```
