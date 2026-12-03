@@ -94,8 +94,14 @@ service to be enabled in the account's plan. Manage the account at
 
 #### Memfault integration
 
-The backend fetches device metrics from [Memfault](https://memfault.com/). For
-this you need to configure the settings for your Memfault project:
+The backend fetches device metrics from [Memfault](https://memfault.com/). This
+is a second Memfault project, separate from the nRF Cloud project configured
+above, because the
+[hello.nrfcloud.com firmware](https://github.com/hello-nrfcloud/firmware)
+reports its metrics into that project. The nRF Cloud project is used for the
+location services and the device API.
+
+For this you need to configure the settings for your Memfault project:
 
 ```bash
 ./cli.sh configure-memfault organizationAuthToken <organizationAuthToken> # e.g. oat_18By8mEdkEj666666666666kIt9HwsMZ
