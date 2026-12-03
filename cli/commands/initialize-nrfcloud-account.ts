@@ -11,7 +11,6 @@ import {
 	type AccountDeviceSettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import chalk from 'chalk'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 import { putMQTTSettings } from '../../settings/nrfCloud.ts'
 import type { CommandDefinition } from './CommandDefinition.ts'
 
@@ -57,7 +56,6 @@ const initializeAccount =
 			await getLegacyAPISettings({
 				ssm,
 				stackName,
-				account: NRF_CLOUD_ACCOUNT,
 			})()
 
 		let accountDeviceSettings: AccountDeviceSettings | undefined = undefined
@@ -65,7 +63,6 @@ const initializeAccount =
 			accountDeviceSettings = await getAccountDeviceSettings({
 				ssm,
 				stackName,
-				account: NRF_CLOUD_ACCOUNT,
 			})()
 			console.log(chalk.white('Account device'))
 			console.log(
@@ -126,7 +123,6 @@ const initializeAccount =
 			await putAccountDeviceSettings({
 				ssm,
 				stackName,
-				account: NRF_CLOUD_ACCOUNT,
 			})({
 				accountDeviceClientCert: clientCert,
 				accountDevicePrivateKey: privateKey,

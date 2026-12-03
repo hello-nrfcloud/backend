@@ -24,7 +24,6 @@ import chalk from 'chalk'
 import path from 'node:path'
 import type { StackOutputs as BackendStackOutputs } from '../cdk/BackendStack.ts'
 import { STACK_NAME } from '../cdk/stackConfig.ts'
-import { NRF_CLOUD_ACCOUNT } from '../settings/account.ts'
 import { getDeviceConnectionSettings } from '../settings/nrfCloud.ts'
 import { steps as CoAPDeviceSteps } from './steps/device/CoAP.ts'
 import { steps as MQTTDeviceSteps } from './steps/device/MQTT.ts'
@@ -57,7 +56,6 @@ const backendConfig = await stackOutput(
 const { organizationSlug, projectSlug } = await getProjectAPISettings({
 	ssm,
 	stackName: STACK_NAME,
-	account: NRF_CLOUD_ACCOUNT,
 })()
 
 const nRFCloudSettings = {
@@ -68,7 +66,6 @@ const nRFCloudSettings = {
 	...(await getAccountDeviceSettings({
 		ssm,
 		stackName: STACK_NAME,
-		account: NRF_CLOUD_ACCOUNT,
 	})()),
 }
 

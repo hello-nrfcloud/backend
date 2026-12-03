@@ -1,10 +1,6 @@
 import type { SSMClient } from '@aws-sdk/client-ssm'
 import { get, put } from '@bifravst/aws-ssm-settings-helpers'
-import {
-	NRFCLOUD_ACCOUNT_SCOPE,
-	nrfCloudAccount,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
-import { NRF_CLOUD_ACCOUNT } from '../account.ts'
+import { NRF_CLOUD_ACCOUNT, NRF_CLOUD_SETTINGS_SCOPE } from '../account.ts'
 
 export type Settings = {
 	healthCheckClientCert: string
@@ -23,8 +19,8 @@ export const updateSettings = ({
 }): ((settings: Partial<Settings>) => Promise<void>) => {
 	const settingsWriter = put(ssm)({
 		stackName,
-		scope: NRFCLOUD_ACCOUNT_SCOPE,
-		context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+		scope: NRF_CLOUD_SETTINGS_SCOPE,
+		context: NRF_CLOUD_ACCOUNT,
 	})
 	return async (settings): Promise<void> => {
 		await Promise.all(
@@ -78,8 +74,8 @@ export const getSettings = async ({
 }): Promise<Settings | undefined> => {
 	const settings = await get(ssm)({
 		stackName,
-		scope: NRFCLOUD_ACCOUNT_SCOPE,
-		context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+		scope: NRF_CLOUD_SETTINGS_SCOPE,
+		context: NRF_CLOUD_ACCOUNT,
 	})()
 	try {
 		return validateSettings(settings)

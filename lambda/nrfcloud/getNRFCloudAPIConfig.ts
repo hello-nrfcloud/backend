@@ -5,7 +5,6 @@ import {
 	getProjectAPISettings,
 } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
 import { once } from 'lodash-es'
-import { NRF_CLOUD_ACCOUNT } from '../../settings/account.ts'
 
 /**
  * Returns the configuration for the project-scoped nRF Cloud API
@@ -38,7 +37,6 @@ export const getNRFCloudAPIConfig = ({
 		} = await getProjectAPISettings({
 			ssm,
 			stackName,
-			account: NRF_CLOUD_ACCOUNT,
 		})()
 		const config = { organizationAuthToken, organizationSlug, projectSlug }
 		return {
@@ -68,6 +66,5 @@ export const getNRFCloudLegacyAPIConfig = ({
 		getLegacyAPISettings({
 			ssm,
 			stackName,
-			account: NRF_CLOUD_ACCOUNT,
 		}),
 	)

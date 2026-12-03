@@ -1,11 +1,7 @@
 import type { SSMClient } from '@aws-sdk/client-ssm'
 import { get, put } from '@bifravst/aws-ssm-settings-helpers'
-import {
-	NRFCLOUD_ACCOUNT_SCOPE,
-	defaultCoAPEndpoint,
-	nrfCloudAccount,
-} from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
-import { NRF_CLOUD_ACCOUNT } from './account.ts'
+import { defaultCoAPEndpoint } from '@hello.nrfcloud.com/nrfcloud-api-helpers/settings'
+import { NRF_CLOUD_ACCOUNT, NRF_CLOUD_SETTINGS_SCOPE } from './account.ts'
 
 export type DeviceConnectionSettings = {
 	mqttEndpoint: string
@@ -26,8 +22,8 @@ export const getDeviceConnectionSettings = async ({
 }): Promise<DeviceConnectionSettings> => {
 	const settings: Partial<Record<string, string>> = await get(ssm)({
 		stackName,
-		scope: NRFCLOUD_ACCOUNT_SCOPE,
-		context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+		scope: NRF_CLOUD_SETTINGS_SCOPE,
+		context: NRF_CLOUD_ACCOUNT,
 	})()
 	const { mqttEndpoint, mqttTopicPrefix, coapEndpoint, coapPort } = settings
 	if (mqttEndpoint === undefined)
@@ -56,8 +52,8 @@ export const putMQTTSettings =
 	): Promise<void> => {
 		const writer = put(ssm)({
 			stackName,
-			scope: NRFCLOUD_ACCOUNT_SCOPE,
-			context: nrfCloudAccount(NRF_CLOUD_ACCOUNT),
+			scope: NRF_CLOUD_SETTINGS_SCOPE,
+			context: NRF_CLOUD_ACCOUNT,
 		})
 		await Promise.all(
 			Object.entries(settings).map(async ([property, value]) =>
