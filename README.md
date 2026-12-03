@@ -53,6 +53,24 @@ using an
 [transition guide](https://docs.memfault.com/docs/nrfcloud/transition-guide)).
 The slugs are shown in _Project Settings > General_.
 
+The Organization Auth Token needs these permissions (see the
+[REST API transition guide](https://docs.memfault.com/docs/nrfcloud/rest-api-transition)
+and the [API reference](https://docs.memfault.com/api)):
+
+- `device:read`: the backend reads the device state (shadow) and the location
+  history.
+- `device:write`: the backend updates the device state (configuration changes
+  sent from the web application).
+
+The documentation does not list a permission for these endpoints, which only the
+CLI uses with the token:
+
+- creating devices in bulk (`import-device`, `import-devices`,
+  `create-health-check-device`) and reading the bulk operation status
+  (`get-nrfcloud-bulkops-status`),
+- listing and showing devices (`list-devices`, `show-device`,
+  `show-nrfcloud-account`).
+
 The legacy API key is still needed for FOTA, which has not been migrated yet
 (see [#1914](https://github.com/hello-nrfcloud/backend/issues/1914)), and for
 the MQTT bridge: `initialize-nrfcloud-account` creates the account device the
