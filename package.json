@@ -54,7 +54,7 @@
     "@bifravst/cloudformation-helpers": "10.0.3",
     "@bifravst/eslint-config-typescript": "9.0.4",
     "@bifravst/http-api-mock": "3.0.113",
-    "@bifravst/prettier-config": "2.0.7",
+    "@bifravst/prettier-config": "2.0.8",
     "@bifravst/random-words": "9.0.0",
     "@commitlint/config-conventional": "21.3.0",
     "@hello.nrfcloud.com/bdd-markdown-steps": "6.0.0",
