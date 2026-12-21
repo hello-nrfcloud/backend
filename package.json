@@ -48,7 +48,7 @@
     "@aws-sdk/client-timestream-write": "3.1186.0",
     "@aws-sdk/util-dynamodb": "3.996.10",
     "@bifravst/aws-cdk-ecr-helpers": "2.0.1",
-    "@bifravst/aws-cdk-lambda-helpers": "6.0.6",
+    "@bifravst/aws-cdk-lambda-helpers": "6.0.7",
     "@bifravst/bdd-markdown": "9.0.8",
     "@bifravst/ci": "3.0.3",
     "@bifravst/cloudformation-helpers": "10.0.3",
