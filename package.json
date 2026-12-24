@@ -72,7 +72,7 @@
     "aws-cdk": "2.1149.0",
     "aws-cdk-lib": "2.278.0",
     "cbor-x": "1.6.9",
-    "cdk": "2.1149.0",
+    "cdk": "2.1151.0",
     "cfn-response": "1.0.1",
     "chalk": "6.0.1",
     "check-node-version": "4.2.1",
