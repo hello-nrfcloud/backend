@@ -60,7 +60,7 @@
     "@hello.nrfcloud.com/bdd-markdown-steps": "6.0.0",
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.32",
-    "@types/aws-lambda": "8.10.165",
+    "@types/aws-lambda": "8.10.166",
     "@types/cfn-response": "1.0.9",
     "@types/jsonwebtoken": "9.0.10",
     "@types/lodash-es": "4.17.12",
